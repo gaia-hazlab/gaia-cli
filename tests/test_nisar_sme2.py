@@ -48,13 +48,13 @@ def tif(path, bounds, value, dtype, nodata):
     da.rio.write_crs("EPSG:6933").rio.write_nodata(nodata).rio.to_raster(path)
 
 
-def feature(root, frame, bounds, value, when, orbit, track=77, collection=nisar_sme2.COLLECTION, processed="2026-10-19T00:00:00Z"):  # fmt: skip
+def feature(root, frame, bounds, value, when, orbit, track=77, collection=nisar_sme2.COLLECTION, processed="2026-10-19T00:00:00Z", mode="4005", coverage="Full"):  # fmt: skip
     """An asf_search GeoJSON feature for one SME2 frame; its grids are
     GeoTIFFs under *root*, named as :func:`local` finds them."""
     t = pd.Timestamp(when)
     name = (
-        f"NISAR_L3_PR_SME2_033_{track:03d}_A_{frame:03d}_4005_DHDH_A_"
-        f"{t:%Y%m%dT%H%M%S}_{t:%Y%m%dT%H%M%S}_P05023_N_F_J_"
+        f"NISAR_L3_PR_SME2_033_{track:03d}_A_{frame:03d}_{mode}_DHDH_A_"
+        f"{t:%Y%m%dT%H%M%S}_{t:%Y%m%dT%H%M%S}_P05023_N_{coverage[0]}_J_"
         f"{pd.Timestamp(processed):%j}"
     )
     for v, band in nisar_sme2.BANDS.items():
@@ -73,6 +73,7 @@ def feature(root, frame, bounds, value, when, orbit, track=77, collection=nisar_
             "frameNumber": frame,
             "orbit": orbit,
             "collectionName": collection,
+            "frameCoverage": coverage,
             "url": str(root / f"{name}.h5"),
         },
     }
@@ -141,7 +142,7 @@ def test_load_keeps_each_frame_apart(asf, caplog):
     caplog.set_level(logging.INFO)
     ds = nisar_sme2.load(AOI, "2026-10-01T00:00:00", "2026-10-31T23:59:59")
     # The older processing and the GCOV granule are skipped
-    assert "skipped 2 older or other processing(s)" in caplog.text
+    assert "skipped 2 older, partial or other product(s)" in caplog.text
     assert [str(t)[:19] for t in ds.time.values] == [
         "2026-10-17T12:46:48",
         "2026-10-17T12:47:22",
@@ -174,6 +175,27 @@ def test_load_keeps_each_frame_apart(asf, caplog):
     items = [x["href"] for x in ds.attrs["links"] if "/items/" in x["href"]]
     assert len(items) == 3
     assert all(f"{nisar_sme2.COLLECTION}_1/items/" in h for h in items)
+
+
+def test_a_full_frame_beats_a_newer_partial_one(asf, frames, tmp_path):
+    # The same acquisition of frame 25 in another mode, partial but processed later
+    frames.append(
+        feature(
+            tmp_path,
+            25,
+            SOUTH,
+            5,
+            "2026-10-17T12:46:48Z",
+            6404,
+            processed="2026-11-20T00:00:00Z",
+            mode="2005",
+            coverage="Partial",
+        )
+    )
+    ds = nisar_sme2.load(AOI, "2026-10-01", "2026-10-31", ("soilMoisture",))
+    assert ds.frame.values.tolist() == [25, 26, 92]
+    sm = ds.soilMoisture.isel(time=0)
+    assert sm.sel(y=Y0 - 8.5 * CELL, x=X0 + 5.5 * CELL, method="nearest") == 1
 
 
 def test_options_filter_the_search(asf):

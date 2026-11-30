@@ -21,6 +21,12 @@ permanent snow, ice or water, frozen ground, or snow.
 - **Reprocessing.** Frames are being reprocessed into the same collection (CRID
   P05036, after P05023), so `load()` keeps the newest `processingDate` of each frame
   acquisition.
+- **Modes within a frame.** An acquisition that changes bandwidth mode within a frame
+  has a granule per mode with the same start time, e.g. track 139's frame 9 on
+  2026-10-21: `2005_DHDH_M_…_F`, a mixed-mode full frame, and `4005_DHDH_A_…_P`, the
+  40+5 MHz part (`M` mixed and `A` single source, `F` full and `P` partial coverage:
+  JPL D-102255 Rev C). `load()` keeps the full frame, whatever its mode, before the
+  newest processing.
 - **Known issues** ([provisional](https://nisar-docs.asf.alaska.edu/provisional-known-issues/)).
   - Not fully calibrated.
   - Quad-pol areas have 3 to 6 gaps across the swath, where some algorithms give no

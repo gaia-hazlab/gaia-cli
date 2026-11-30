@@ -142,6 +142,7 @@ def to_item(feature: dict) -> pystac.Item:
             "sat:absolute_orbit": int(p["orbit"]),
             "nisar:frame": int(p["frameNumber"]),
             "nisar:collection": p["collectionName"],
+            "nisar:frame_coverage": p["frameCoverage"],
             "processing:datetime": p["processingDate"],
         },
         stac_extensions=[earthdata.RASTER_EXT],
@@ -157,6 +158,13 @@ def to_item(feature: dict) -> pystac.Item:
             ),
         )
     return item
+
+
+def preference(item: pystac.Item) -> tuple:
+    """Which of an acquisition's granules to keep: a full frame before a
+    partial one, whatever its bandwidth mode, then the newest processing."""
+    p = item.properties
+    return p["nisar:frame_coverage"] == "Full", p["processing:datetime"]
 
 
 def grid(item: pystac.Item) -> tuple:
@@ -247,10 +255,12 @@ def load(
         for f in features
         if f["properties"].get("collectionName") == COLLECTION
     ]
-    # Frames are reprocessed (CRIDs P05023, then P05036) into the same collection
-    items = earthdata.newest(found, key=frame)
+    # Frames are reprocessed (CRIDs P05023, then P05036) into the same collection.
+    # An acquisition that changes mode within a frame also has products in
+    # each mode: a mixed-mode full frame, and a single-mode partial one
+    items = stac.newest(found, frame, rank=preference)
     if older := len(features) - len(items):
-        log.info("NISAR SME2: skipped %d older or other processing(s)", older)
+        log.info("NISAR SME2: skipped %d older, partial or other product(s)", older)
     if not items:
         raise ValueError(
             f"no NISAR SME2 frames over the AOI from {start_date} to {end_date}"
