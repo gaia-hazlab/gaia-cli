@@ -198,11 +198,19 @@ def object_store(path: str, mkdir: bool = False):
     return LocalStore(Path(path).resolve(), mkdir=mkdir)
 
 
-def write_text(path: str, text: str):
-    """Write *text* to *path* (local or ``s3://``), creating local directories."""
+def write_text(path: str, text: str, content_type: str | None = None):
+    """Write *text* to *path* (local or ``s3://``), creating local directories.
+
+    In an object store, *content_type* sets the object's Content-Type, and
+    ``Cache-Control: no-cache`` makes browsers revalidate it, since files such
+    as ``catalog.json`` are rewritten in place.
+    """
     parent, name = posixpath.split(path)
     store = object_store(parent or ".", mkdir=True)
-    obstore.put(store, name, text.encode())
+    attributes = None
+    if content_type and not isinstance(store, LocalStore):
+        attributes = {"Content-Type": content_type, "Cache-Control": "no-cache"}
+    obstore.put(store, name, text.encode(), attributes=attributes)
 
 
 def read_text(path: str) -> str | None:
@@ -214,9 +222,9 @@ def read_text(path: str) -> str | None:
         return None
 
 
-def write_json(path: str, doc: dict):
+def write_json(path: str, doc: dict, content_type: str = "application/json"):
     """Write *doc* as JSON to *path* (local or ``s3://``)."""
-    write_text(path, json.dumps(doc, indent=1))
+    write_text(path, json.dumps(doc, indent=1), content_type)
 
 
 def store_path(output: str, name: str) -> str:
@@ -280,7 +288,11 @@ def _write_item(
                 expires, json.loads(old)["properties"].get("expires", expires)
             )
     store_name = posixpath.basename(output_path.rstrip("/"))
-    write_json(path, provenance.stac_item(tree, store_name, assets, expires))
+    write_json(
+        path,
+        provenance.stac_item(tree, store_name, assets, expires),
+        "application/geo+json",
+    )
     log.info("Wrote STAC item %s", path)
 
 
