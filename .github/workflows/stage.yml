@@ -152,3 +152,7 @@ jobs:
             aws s3 sync "${NAME}" "${S3_DEST}"
           fi
 
+      # Every store under gaia-cli/, this one included, in the STAC catalog
+      - name: Rebuild the STAC catalog
+        if: ${{ inputs.copy_to_s3 == true }}
+        run: pixi run gaia catalog rebuild -p "s3://${{ vars.S3_BUCKET || 'gaia-scratch' }}/gaia-cli"

@@ -139,6 +139,7 @@ public stores are browsable in
 [STAC Browser](https://browser.moregeo.it/external/s3.kopah.uw.edu/gaia-scratch/gaia-cli/catalog.json)
 and on a map in
 [stac-map](https://developmentseed.org/stac-map/?href=https://s3.kopah.uw.edu/gaia-scratch/gaia-cli/catalog.json).
+The GitHub stage workflows rebuild it after copying their stores to S3.
 
 `gaia-scratch` deletes objects 30 days after they are written. Each Item's `expires`
 property gives the date, and rerunning the command with `--overwrite` starts the 30 days
