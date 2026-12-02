@@ -179,3 +179,17 @@ def test_find_json_skips_zarr_stores(tmp_path):
 def test_rebuild_requires_aws_credentials_for_s3(no_aws_credentials):
     with pytest.raises(SystemExit, match="no AWS credentials"):
         catalog.rebuild("s3://bucket/scratch")
+
+
+def test_write_json_sets_object_headers(monkeypatch):
+    import obstore
+    from obstore.store import MemoryStore
+
+    store = MemoryStore()
+    monkeypatch.setattr(io, "object_store", lambda *args, **kwargs: store)
+    io.write_json("s3://bucket/catalog.json", {"type": "Catalog"})
+    attributes = obstore.get(store, "catalog.json").attributes
+    assert attributes == {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache",
+    }
