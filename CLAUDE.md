@@ -53,6 +53,7 @@ src/gaia_cli/
   dmrpp.py        # HDF5 reads through DAACs' DMR++ sidecars (VirtualiZarr), each file signed when read: smap, smap-l4
   catalog.py      # "gaia catalog rebuild"
   align.py        # "gaia align": time aggregation and regridding onto one grid
+  check.py        # "gaia check": summarize a store's groups; report what align can't use
   regrid.py       # per-array spatial regridding methods
   presets/        # built-in stage files (conus-precip)
   stations.py     # ragged-array helpers for station data: to_dataframe, to_grid
