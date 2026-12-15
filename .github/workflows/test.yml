@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read  # checkout only; jobs that need more ask for it
+
 jobs:
   # Fails if a `uses:` changed without re-running `gh actions-lock`,
   # or if a locked tag no longer points at its locked commit
@@ -27,6 +30,7 @@ jobs:
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
@@ -40,6 +44,9 @@ jobs:
 
       - name: Run lint
         run: pixi run lint-check
+
+      - name: Lint the workflows for security issues
+        run: pixi run zizmor
 
       - name: Check the example notebooks have no outputs
         # The docs build runs them; clear outputs with `pixi run strip-notebooks`
@@ -55,6 +62,7 @@ jobs:
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
