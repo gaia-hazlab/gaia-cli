@@ -104,13 +104,16 @@ test = { cmd = "pytest", description = "Run the test suite" }
 test-online = { cmd = "pytest -m online -v -o console_output_style=times --durations=10 -rfEs", description = "Run the network smoke tests, with each test's time as it finishes, then the 10 slowest and why any were skipped (SYNOPTIC_TOKEN, ARRAYLAKE_TOKEN and EARTHDATA_TOKEN enable theirs)" }
 coverage = { cmd = "pytest --cov --cov-report=term-missing", description = "Run the tests and report line coverage of src/gaia_cli; fails below 90%" }
 typecheck = { cmd = "ty check src/", description = "Type-check src/ with ty" }
-lint = { cmd = "ruff check src tests --fix ; ruff format src tests", description = "Fix lint issues and format src/ and tests/" }
-lint-check = { cmd = "ruff check src tests && ruff format --check src tests", description = "Check lint and formatting without changing files (CI)" }
+lint = { cmd = "ruff check src tests --fix ; ruff format src tests ; mdformat .", description = "Fix lint issues and format src/, tests/ and the Markdown files" }
+lint-check = { cmd = "ruff check src tests && ruff format --check src tests && mdformat --check .", description = "Check lint and formatting without changing files (CI)" }
 strip-notebooks = { cmd = "nbstripout examples/*.ipynb", description = "Clear the example notebooks' outputs before committing; the docs build runs them" }
 
 [tool.pixi.feature.dev.dependencies]
 pytest-cov = ">=7.1.0,<8"
 nbstripout = ">=0.9.1,<0.10"
+mdformat = ">=1.0.0,<2"
+mdformat-gfm = ">=1.0.0,<2"
+mdformat-myst = ">=0.3.0,<0.4"
 
 [tool.pixi.dependencies]
 # Notebooks only: ipykernel, matplotlib, folium, mapclassify, xyzservices,

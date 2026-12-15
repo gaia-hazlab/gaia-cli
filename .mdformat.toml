@@ -1,0 +1,8 @@
+# mdformat (pixi run lint): one paragraph per line, so a diff shows the paragraph
+# that changed. Compact tables and numbered lists keep other diffs small too.
+wrap = "no"
+number = true
+exclude = ["scratch/**", "docs/reference.md", "docs/_build/**", ".pixi/**"]
+
+[plugin.tables]
+compact_tables = true
