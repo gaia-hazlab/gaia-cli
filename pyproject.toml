@@ -113,7 +113,6 @@ strip-notebooks = { cmd = "nbstripout examples/*.ipynb", description = "Clear th
 pytest-cov = ">=7.1.0,<8"
 nbstripout = ">=0.9.1,<0.10"
 mdformat = ">=1.0.0,<2"
-mdformat-gfm = ">=1.0.0,<2"
 mdformat-myst = ">=0.3.0,<0.4"
 zizmor = ">=1.33.1,<2"
 
