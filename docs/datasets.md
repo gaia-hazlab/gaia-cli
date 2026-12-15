@@ -106,6 +106,27 @@ terrestrial sites (46 sites, from Alaska to Puerto Rico, since 2016), through NE
 - Every value is kept, as a CF ragged array, like `synoptic`.
 - License: CC0-1.0.
 
+(neon-soil-properties)=
+## NEON soil properties
+
+Laboratory soil properties from samples at [NEON](https://www.neonscience.org/data-collection/soils)
+terrestrial sites, by horizon or core, through `neonutilities`. Requires a `NEON_TOKEN`.
+A static layer: every sample is kept, whatever its date, with `time` its collection date.
+
+| `--product` | NEON product | samples | properties |
+|---|---|---|---|
+| `periodic` (default) | DP1.10086.001 | cores to 30 cm at plots around the tower, organic and mineral horizons, repeated since 2013 | gravimetric moisture, pH (water, CaCl2), organic C, total N, C:N, soil temperature, litter depth |
+| `initial` | DP1.10047.001 | pits to about 1 m at up to 34 plots per site, by horizon, once (2015–2021) | texture fractions, coarse fragments, bulk density, water retention, C, N, S, pH, CEC and exchangeable bases, extractable Al, Fe, Mn, P, saturation extract ions, carbonates, gypsum |
+| `megapit` | DP1.00096.001 | one pit per site to 2 m (3 m in Alaska), by horizon, once (2012–2018) | texture, bulk density, C, N, S and other chemistry |
+
+- Each pit (`megapit`, `initial`) or plot (`periodic`) is a station; each sample is an
+  observation with `top_depth` and `bottom_depth` (cm) and `horizon`. Several samples
+  share a date, so read it with `gaia_cli.stations.to_dataframe(ds)`, not `to_grid`.
+- Variables keep NEON's field names and units (`units` attribute, from NEON's
+  variables table); replicates of a sample are averaged.
+- Periodic cores incubated in the field for nitrogen mineralization are left out.
+- `--release` as for `neon-soil`. License: CC0-1.0.
+
 (prism)=
 ## PRISM
 

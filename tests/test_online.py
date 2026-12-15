@@ -216,6 +216,34 @@ datasets:
     assert stations.to_grid(ds, freq="30min").sizes["time"] >= 144
 
 
+@pytest.mark.skipif(not os.environ.get("NEON_TOKEN"), reason="needs NEON_TOKEN")
+@pytest.mark.parametrize("product", ["periodic", "initial", "megapit"])
+def test_neon_soil_properties_at_wind_river(tmp_path, product):
+    config = tmp_path / "stage.yaml"
+    config.write_text(
+        f"""
+name: wref-props
+aoi: {{bbox: [-122.05, 45.75, -121.85, 45.9]}}
+datasets:
+  neon-soil-properties/{product}: {{}}
+"""
+    )
+    runner.stage(config=str(config), output_path=str(tmp_path / "out"))
+    tree = xr.open_datatree(tmp_path / "out" / "wref-props.zarr", engine="zarr")
+    ds = tree[f"neon-soil-properties/{product}"].to_dataset()
+    assert set(ds.site.values) == {"WREF"}
+    df = stations.to_dataframe(ds)
+    assert (df.bottom_depth >= df.top_depth).all()
+    # Each product has carbon or moisture: forest soils, so some organic matter
+    carbon = {
+        "periodic": "organicCPercent",
+        "initial": "carbonTot",
+        "megapit": "carbonTot",
+    }
+    assert 0 < df[carbon[product]].max() < 60  # percent
+    assert ds[carbon[product]].attrs.get("units")
+
+
 # The landlab_data_prep reference event: Pioneer Fire, WA (WA4818312053120240608),
 # the perimeter's bbox. Landlab puts every layer on a 10 m UTM grid.
 PIONEER_BBOX = [-120.6807, 48.0978, -120.4009, 48.3895]

@@ -154,9 +154,14 @@ def _token() -> str:
 
 
 def get_sites(
-    aoi: gpd.GeoDataFrame, start_date: str, end_date: str, codes: Sequence[str]
+    aoi: gpd.GeoDataFrame,
+    start_date: str | None,
+    end_date: str | None,
+    codes: Sequence[str],
+    buffer_m: float = SITE_BUFFER_M,
 ) -> list[str]:
-    """NEON sites near *aoi* with any of the products *codes* in the window."""
+    """NEON sites within *buffer_m* of *aoi* with any of the products *codes* in
+    the window, or at any time when the window is None."""
     response = fetch.get(f"{NEON_API}/sites", timeout=60)
     response.raise_for_status()
     table = pd.DataFrame(response.json()["data"])
@@ -165,10 +170,10 @@ def get_sites(
         geometry=gpd.points_from_xy(table.siteLongitude, table.siteLatitude),
         crs="EPSG:4326",
     )
-    area = aoi.to_crs(aoi.estimate_utm_crs()).buffer(SITE_BUFFER_M).union_all()
+    area = aoi.to_crs(aoi.estimate_utm_crs()).buffer(buffer_m).union_all()
     sites = sites[sites.to_crs(aoi.estimate_utm_crs()).within(area)]
-    first = pd.Timestamp(start_date).strftime("%Y-%m")
-    last = pd.Timestamp(end_date).strftime("%Y-%m")
+    first = pd.Timestamp(start_date).strftime("%Y-%m") if start_date else ""
+    last = pd.Timestamp(end_date).strftime("%Y-%m") if end_date else "9999"
 
     def available(products) -> bool:
         return any(

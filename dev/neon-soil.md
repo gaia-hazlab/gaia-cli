@@ -54,3 +54,45 @@ because a level number does not mean the same depth for two products.
 data published since, which events of the last year need. `current` is the
 latest release alone (fixed, citable, DOI per product); a tag such as
 `RELEASE-2026` pins one. The release is in the group's `version` attribute.
+
+# NEON soil properties (`neon-soil-properties`)
+
+Laboratory measurements on soil samples, one product per group
+(`neon-soil-properties/<product>`). A static layer: NEON sampled most of this once,
+years before any event, so every sample is staged and `time` is its collection date.
+
+| product | NEON | first, last month (/products, 2026-12-15) | station | sample table | measurement tables, joined by |
+|---|---|---|---|---|---|
+| `megapit` | DP1.00096.001 | 2012-06, 2018-07 | `pitID` | `mgp_perhorizon` | `mgp_perbiogeosample`, `mgp_perbulksample` by `horizonID` |
+| `initial` | DP1.10047.001 | 2015-09, 2021-10 | `pitID` | `spc_perhorizon` | `spc_biogeochem`, `spc_particlesize`, `spc_bulkdensity` by `horizonID` |
+| `periodic` | DP1.10086.001 | 2013-06, 2026-11 | `plotID` | `sls_soilCoreCollection` | `sls_soilMoisture`, `sls_soilpH`, `sls_soilChemistry` by `sampleID` |
+
+Joins follow NEON's quick-start guides
+(<https://github.com/NEONScience/NEON-quick-start-guides>, `Table.joining.md`).
+Coordinates come from `mgp_permegapit`, `spc_perplot` and the core table
+(`decimalLatitude`, `decimalLongitude`, `elevation`), averaged per station.
+
+What is staged as a property: every numeric field of the measurement tables except
+sample bookkeeping (depth columns, coordinates, uncertainties, masses, volumes,
+dimensions, ratios of solution to soil, replicate numbers; `NOT_PROPERTIES`), plus
+`soilTemp` and `litterDepth` from periodic cores. Rows sharing a join key are
+averaged: analytical replicates, or several bulk density clods in one horizon.
+Units and descriptions come from the `variables_<code>` table that
+`neonutilities` returns, so they are whatever NEON publishes (`percent`,
+`gramsPerGram`, `centimolesPerKilogram`, …), not converted.
+
+Field lists were read from the NMDC schema's copies of NEON's tables
+(<https://github.com/microbiomedata/metadata_converter/tree/main/docs/neon>) and
+NEON's Megapit tutorial, not from a download. That copy of `mgp_perbiogeosample`
+lists only texture fields, but NEON's tutorial reads `carbonTot`, `nitrogenTot` and
+`sulfurTot` from it, so the current table has chemistry too. Because properties are
+taken from whatever numeric columns arrive, a field list that differs from these
+copies changes what is staged, not whether it works.
+
+Left out of `periodic`: cores incubated in the field for net N mineralization
+(`nTransBoutType = tFinal`), and the KCl-extractable ammonium and nitrate tables
+(`ntr_*`), whose incubated and initial samples need pairing to mean anything.
+
+Not staged from NEON, and could be: root biomass and chemistry (DP1.10066.001 Megapit,
+DP1.10067.001 periodic), soil microbe biomass (DP1.10104.001), and the `ntr_*`
+nitrogen transformation rates.
