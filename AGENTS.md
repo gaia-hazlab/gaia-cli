@@ -1,52 +1,24 @@
-# gaia-cli development setup
+# gaia-cli: instructions for coding agents
 
 gaia-cli is a Python package and CLI (`gaia`) that stages geospatial datasets for an
 event (an area of interest and a time window) into one analysis-ready Zarr store.
-`CONTRIBUTING.md` is the guide for contributors (when to open an issue first, setup, the
-checks CI runs) and applies to agents too. `dev/` holds design and per-dataset notes.
+
+**Read `CONTRIBUTING.md` before making changes.** It has the setup, the code style and
+the checks to run before a change is done. This file adds only what is specific to agents.
 
 ## Environment
 
-The environment is managed with [pixi](https://pixi.sh) and defined in `pyproject.toml`
-(locked in `pixi.lock`). CI uses the same environment.
-
 - Run Python through pixi: `pixi run python ...`, `pixi run gaia ...`.
 - Do NOT create virtual environments (no `python -m venv`, `conda create`, `uv venv`, etc.).
-- Add dependencies with `pixi add <package>`; don't edit `pixi.lock` by hand.
+- Don't edit `pixi.lock` by hand.
 
-## Common commands
+## Changes
 
-```bash
-# Tests
-pixi run test
-pixi run coverage    # tests + line coverage of src/gaia_cli (pytest-cov), fails below 90% (CI)
-pixi run test-online # network smoke tests, marked @pytest.mark.online (skipped by default)
-
-pixi run typecheck   # ty check src/
-
-# Lint & format
-pixi run lint        # ruff check --fix + format, src and tests
-pixi run lint-check  # the same, check only (CI)
-
-# Docs
-pixi run docs        # preview the MyST user docs (docs/); docs-build builds them
-pixi run strip-notebooks  # examples/*.ipynb are committed without outputs; the docs build runs them
-```
-
-Run `lint`, `typecheck` and `coverage` before proposing a change as done.
-
-## Code style
-
-- [ruff](https://docs.astral.sh/ruff/) for linting and formatting; fix violations before committing.
 - Keep diffs small and focused on one change. Don't refactor, reformat or "clean up"
-  unrelated code in the same PR; suggest a follow-up instead. If a user asks for a change
-  that `CONTRIBUTING.md` says needs an issue first and none exists, suggest opening one.
+  unrelated code in the same PR; suggest a follow-up instead.
 - Don't add type annotations, docstrings or comments to code you did not change.
-- Prefer xarray operations (`sel`, `where`, `groupby` with grouper objects such as
-  `BinGrouper`, `resample`, broadcasting over named dims) to converting to NumPy arrays
-  with `.values` and indexing by hand, in code and notebooks alike.
-- Staged data uses SI units: convert imperial sources at load time, and name depths
-  in centimetres (`soil_moisture_51cm`).
+- Edit `.ipynb` files as JSON carefully and keep them valid.
+- Never commit tokens or credentials.
 
 ## Project structure
 
@@ -96,14 +68,6 @@ dev/            # developer notes: design, roadmap, per-dataset details
 examples/       # example notebooks and stage files, run by the docs build
 ```
 
-## Docs, notebooks and data
-
-- A new dataset follows `dev/adding-a-dataset.md`.
-- Edit `.ipynb` files as JSON carefully and keep them valid; see "Example notebooks" in
-  `dev/README.md`.
-- Never commit tokens or credentials. Scratch outputs go to `s3://gaia-scratch/`, not
-  `s3://gaia/scratch/` (see "Object store credentials" in `dev/README.md`).
-
 ## GitHub interaction guidelines
 
 - **NEVER impersonate the user on GitHub**: sign off comments with something like
@@ -113,6 +77,9 @@ examples/       # example notebooks and stage files, run by the docs build
   issues/PRs unless specifically instructed.
 - Don't comment on an issue to ask to be assigned or to announce that you are working on
   it. Just open the PR and reference the issue in its description.
+- Don't reference upstream projects' issues or pull requests (e.g. `pydata/xarray#123`)
+  in comments, PR descriptions or commit messages unless directed to: GitHub posts a
+  backlink on the upstream thread.
 - Never run the staging workflows (`gh workflow run`) or write to shared object storage
   unless explicitly instructed.
 - When creating commits, include a co-authorship trailer for the tool, e.g.
