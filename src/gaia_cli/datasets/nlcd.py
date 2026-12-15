@@ -18,6 +18,8 @@ EXTENT = {
     "temporal": {"interval": [["1985-01-01T00:00:00Z", "2024-12-31T23:59:59Z"]]},
 }
 KIND = "raster"
+# Dataset DOI of Annual NLCD Collection 1 (USGS ScienceBase)
+DOI = "10.5066/P94UXNTS"
 
 # Land cover classes: code -> (name, color), the COG's own color table
 CLASSES = {
@@ -49,36 +51,41 @@ def _url(year: int) -> str:
 
 def source_attrs(year: int) -> dict:
     """Provenance attributes for the *year* NLCD land cover mosaic."""
-    return {
-        "title": "Annual NLCD land cover",
-        "description": "USGS Annual National Land Cover Database (Collection 1 "
-        "v1) land cover, conterminous US, 30 m.",
-        "license": "other",  # U.S. public domain has no SPDX identifier
-        "providers": [
-            {
-                "name": "U.S. Geological Survey",
-                "roles": ["producer", "licensor"],
-                "url": "https://www.usgs.gov/centers/eros/science/annual-national-land-cover-database",
-            },
-            {
-                "name": "USGS HyTEST",
-                "roles": ["host"],
-                "url": "https://usgs.osn.mghpcc.org",
-            },
-        ],
-        "version": "C1V1",
-        "start_datetime": f"{year}-01-01T00:00:00Z",
-        "end_datetime": f"{year}-12-31T23:59:59Z",
-        "processing:lineage": "clipped to the AOI on the native grid",
-        "links": [
-            provenance.link("via", _url(year), type="image/tiff; application=geotiff"),
-            provenance.link(
-                "license",
-                "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
-                type="text/html",
-            ),
-        ],
-    }
+    return provenance.with_doi(
+        {
+            "title": "Annual NLCD land cover",
+            "description": "USGS Annual National Land Cover Database (Collection 1 "
+            "v1) land cover, conterminous US, 30 m.",
+            "license": "other",  # U.S. public domain has no SPDX identifier
+            "providers": [
+                {
+                    "name": "U.S. Geological Survey",
+                    "roles": ["producer", "licensor"],
+                    "url": "https://www.usgs.gov/centers/eros/science/annual-national-land-cover-database",
+                },
+                {
+                    "name": "USGS HyTEST",
+                    "roles": ["host"],
+                    "url": "https://usgs.osn.mghpcc.org",
+                },
+            ],
+            "version": "C1V1",
+            "start_datetime": f"{year}-01-01T00:00:00Z",
+            "end_datetime": f"{year}-12-31T23:59:59Z",
+            "processing:lineage": "clipped to the AOI on the native grid",
+            "links": [
+                provenance.link(
+                    "via", _url(year), type="image/tiff; application=geotiff"
+                ),
+                provenance.link(
+                    "license",
+                    "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+                    type="text/html",
+                ),
+            ],
+        },
+        DOI,
+    )
 
 
 def open_nlcd(year: int = 2021) -> xr.DataArray:

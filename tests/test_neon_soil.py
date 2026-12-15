@@ -237,3 +237,36 @@ def test_load_raises_without_sites(monkeypatch):
     monkeypatch.setattr(neon_soil, "get_sites", lambda *a: [])
     with pytest.raises(ValueError, match="no NEON site"):
         neon_soil.load(AOI, "2025-12-01", "2025-12-02")
+
+
+RELEASE_CITATION = """@misc{https://doi.org/10.48443/a1b2-c3d4,
+  doi = {10.48443/A1B2-C3D4},
+  url = {https://data.neonscience.org/data-products/DP1.00094.001/RELEASE-2026},
+  title = {Soil water and salinity (DP1.00094.001)},
+}"""
+PROVISIONAL_CITATION = """@misc{DP1.00094.001/provisional,
+  doi = {},
+  title = {Soil water and salinity (DP1.00094.001)},
+}"""
+
+
+def test_release_dois_come_from_the_citations():
+    tables = {
+        "citation_00094_RELEASE-2026": RELEASE_CITATION,
+        "citation_00094_PROVISIONAL": PROVISIONAL_CITATION,
+        "SWS_30_minute": pd.DataFrame(),
+    }
+    assert neon_soil.release_dois(tables) == ["10.48443/A1B2-C3D4"]
+    assert (
+        neon_soil.release_dois({"citation_00094_PROVISIONAL": PROVISIONAL_CITATION})
+        == []
+    )
+
+
+def test_cite_one_or_several_release_dois():
+    one = neon_soil.cite({"links": []}, ["10.48443/a"])
+    assert one["sci:doi"] == "10.48443/a"
+    several = neon_soil.cite({"links": []}, ["10.48443/a", "10.48443/b"])
+    assert "sci:doi" not in several
+    assert len([lk for lk in several["links"] if lk["rel"] == "cite-as"]) == 2
+    assert neon_soil.cite({"links": []}, []) == {"links": []}

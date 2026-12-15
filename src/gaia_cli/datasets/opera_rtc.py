@@ -44,6 +44,9 @@ EXTENT = {
     "temporal": {"interval": [["2016-04-14T00:00:00Z", None]]},
 }
 KIND = "raster"
+# Dataset DOIs (backscatter, static layers), from the collections' CMR records
+DOI = "10.5067/SNWG/OPERA_L2_RTC-S1_V1"
+STATIC_DOI = "10.5067/SNWG/OPERA_L2_RTC-S1-STATIC_V1"
 # Takes pre/post windows with select and count (see stac.select)
 SCENES = True
 # `gaia align` default: the mean of linear power (and of the angles); the mask
@@ -163,7 +166,7 @@ def source_attrs(items: list[pystac.Item], static: list[pystac.Item]) -> dict:
         for url, granules in ((COLLECTION_URL, items), (STATIC_URL, static))
         for it in granules
     ]
-    return attrs
+    return provenance.with_doi(attrs, DOI, STATIC_DOI)
 
 
 def load(

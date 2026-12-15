@@ -165,3 +165,15 @@ def test_time_extent_of_station_reports():
         "start_datetime": "2025-12-01T00:28:00Z",
         "end_datetime": "2025-12-01T03:28:00Z",
     }
+
+
+def test_with_doi_sets_sci_doi_and_cite_as_links():
+    attrs = provenance.with_doi(
+        {"links": [provenance.link("via", "x")]}, "10.1/a", "10.1/b"
+    )
+    assert attrs["sci:doi"] == "10.1/a"
+    assert [lk["href"] for lk in attrs["links"] if lk["rel"] == "cite-as"] == [
+        "https://doi.org/10.1/a",
+        "https://doi.org/10.1/b",
+    ]
+    assert attrs["links"][0]["rel"] == "via"

@@ -34,6 +34,8 @@ EXTENT = {
     "temporal": {"interval": [["2015-06-27T10:25:31Z", None]]},
 }
 KIND = "raster"
+# Dataset DOI of ESA's Sentinel-2 MSI Level-2A product
+DOI = "10.5270/S2_-znk9xsj"
 # Takes pre/post windows with select and count (see stac.select)
 SCENES = True
 # `gaia align` default for reflectance; SCL (flag_values) always uses mode
@@ -150,7 +152,7 @@ def source_attrs(items: list[pystac.Item]) -> dict:
         )
         for it in items
     ]
-    return attrs
+    return provenance.with_doi(attrs, DOI)
 
 
 def load(

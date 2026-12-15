@@ -185,3 +185,38 @@ def test_seismic_command_takes_fdsn_codes_but_not_origin(tmp_path, capsys):
     assert "origin" not in stagefile.options(seismic.load)
     with pytest.raises(SystemExit):
         stage_app([*args, "--origin", "x", "-o", "x", "--dry-run"])
+
+
+def test_load_links_the_networks_dois(fdsn, caplog):
+    add_stations(fdsn)
+    fdsn.networks = [
+        {
+            "fdsn_code": "AK",
+            "doi": "10.7914/SN/AK",
+            "start_date": "1987-01-01",
+            "end_date": None,
+        },
+        # A temporary code reused later: only the epoch overlapping the window counts
+        {
+            "fdsn_code": "AK",
+            "doi": "10.7914/old",
+            "start_date": "1980-01-01",
+            "end_date": "1981-12-31",
+        },
+        {
+            "fdsn_code": "UW",
+            "doi": "10.7914/SN/UW",
+            "start_date": "1963-01-01",
+            "end_date": None,
+        },
+    ]
+    aoi = load_aoi({"latitude": 63.5, "longitude": -151.0, "radius_km": 100})
+    end = T0 + pd.Timedelta("60s") - pd.Timedelta("1us")
+    tree = seismic.load(aoi, T0.isoformat(), end.isoformat())
+    cite = [lk["href"] for lk in tree.attrs["links"] if lk["rel"] == "cite-as"]
+    assert cite == ["https://doi.org/10.7914/SN/AK"]
+
+    fdsn.networks = None  # the registry is down: staging goes on without DOIs
+    tree = seismic.load(aoi, T0.isoformat(), end.isoformat())
+    assert not [lk for lk in tree.attrs["links"] if lk["rel"] == "cite-as"]
+    assert "could not read network DOIs" in caplog.text

@@ -42,6 +42,8 @@ from . import fetch, io, provenance
 log = logging.getLogger(__name__)
 
 FDSN_URL = "https://service.earthscope.org/fdsnws"
+# The FDSN network registry: code, name, DOI and dates of every network
+NETWORKS_URL = "https://www.fdsn.org/ws/networks/1/query"
 # Gaps hold this value; xarray masks it to NaN on read
 FILL = np.int32(np.iinfo(np.int32).min)
 # Raw int32 counts allowed in memory for one load(), estimated before downloading
@@ -674,6 +676,10 @@ def load(
     times = np.concatenate([g.time.values[[0, -1]] for g in rates.values()])
     # The networks to cite: those with data
     networks = {s.split(".")[0] for g in rates.values() for s in g.site.values}
+    links += [
+        provenance.link("cite-as", f"https://doi.org/{d}")
+        for d in network_dois(networks, start, end)
+    ]
     tree = xr.DataTree.from_dict(groups)
     tree.attrs = {
         **attrs,
@@ -684,6 +690,32 @@ def load(
         "gaia:query": query,
     }
     return tree
+
+
+def network_dois(
+    networks: set[str], start: pd.Timestamp, end: pd.Timestamp
+) -> list[str]:
+    """DOIs of *networks* from the FDSN registry, for epochs overlapping
+    *start* to *end* (temporary network codes are reused).
+
+    A failed fetch is logged and gives no DOIs, so it never stops a staging run.
+    """
+    try:
+        response = fetch.get(NETWORKS_URL, params={"format": "json"})
+        response.raise_for_status()
+        registry = response.json()["networks"]
+    except (requests.RequestException, ValueError, KeyError) as e:
+        log.warning("could not read network DOIs from %s: %s", NETWORKS_URL, e)
+        return []
+    dois = []
+    for net in registry:
+        if net.get("fdsn_code") not in networks or not net.get("doi"):
+            continue
+        first = pd.Timestamp(net.get("start_date") or "1900-01-01")
+        last = pd.Timestamp(net.get("end_date") or "2100-01-01") + pd.Timedelta(days=1)
+        if first <= end.tz_localize(None) and last > start.tz_localize(None):
+            dois.append(net["doi"])
+    return sorted(set(dois))
 
 
 # ---- derived views ---------------------------------------------------------------

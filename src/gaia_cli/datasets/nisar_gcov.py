@@ -102,6 +102,11 @@ COLLECTIONS = {
     Maturity.validated: "NISAR_L2_GCOV_V1",
     Maturity.provisional: "NISAR_L2_GCOV_PROVISIONAL_V1",
 }
+# Dataset DOIs, from the collections' CMR records
+DOIS = {
+    Maturity.validated: "10.5067/NIL2GCOV-V1",
+    Maturity.provisional: "10.5067/NIL2GCOV-P1",
+}
 
 
 def subdataset(href: str, name: str) -> str:
@@ -177,7 +182,7 @@ def source_attrs(items: list[pystac.Item], maturity: Maturity) -> dict:
         )
         for it in items
     ]
-    return attrs
+    return provenance.with_doi(attrs, DOIS[maturity])
 
 
 def load(

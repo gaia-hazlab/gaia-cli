@@ -38,6 +38,8 @@ EXTENT = {
     "temporal": {"interval": [["2015-03-31T00:00:00Z", None]]},
 }
 KIND = "raster"
+# Dataset DOI, from the collection's CMR record
+DOI = "10.5067/T5RUATAQREF8"
 # `gaia align` default
 REGRID_METHOD = "average"
 TOKENS = earthdata.TOKENS
@@ -155,7 +157,7 @@ def source_attrs(items: list[pystac.Item]) -> dict:
         )
         for it in items
     ]
-    return attrs
+    return provenance.with_doi(attrs, DOI)
 
 
 def load(

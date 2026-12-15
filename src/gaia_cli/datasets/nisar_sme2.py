@@ -41,6 +41,8 @@ EXTENT = {
     "temporal": {"interval": [["2025-10-28T00:00:00Z", None]]},
 }
 KIND = "raster"
+# Dataset DOI, from the collection's CMR record
+DOI = "10.5067/NIL3SME2-P1"
 # Takes pre/post windows with select and count (see stac.select)
 SCENES = True
 # `gaia align` default for the measurements; the flags and land cover use nearest
@@ -194,7 +196,7 @@ def source_attrs(items: list[pystac.Item]) -> dict:
         )
         for it in items
     ]
-    return attrs
+    return provenance.with_doi(attrs, DOI)
 
 
 def load(

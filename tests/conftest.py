@@ -1,10 +1,12 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pymseed
 import pytest
 import requests
 
-from gaia_cli import fetch
+from gaia_cli import fetch, waveforms
 
 
 @pytest.fixture
@@ -63,6 +65,8 @@ class FakeFDSN:
         self.statuses: list[int] = []
         self.gets: list[dict] = []
         self.posts: list[str] = []
+        # The FDSN network registry's entries; None answers with HTTP 500
+        self.networks: list[dict] | None = []
 
     def channel(
         self,
@@ -88,7 +92,11 @@ class FakeFDSN:
     def trace(self, sid, rate, start, data):
         self.traces.append((sid, rate, start, data))
 
-    def get(self, url, params, timeout):
+    def get(self, url, params=None, timeout=None):
+        if url == waveforms.NETWORKS_URL:
+            if self.networks is None:
+                return response(500)
+            return response(200, json.dumps({"networks": self.networks}).encode())
         self.gets.append(params)
         if not self.rows:
             return response(404)

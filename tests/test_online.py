@@ -13,6 +13,15 @@ import xarray as xr
 from shapely.geometry import box
 
 from gaia_cli import align, io, runner, stations, waveforms
+from gaia_cli.datasets import (
+    nisar_gcov,
+    nisar_sme2,
+    nlcd,
+    opera_rtc,
+    sentinel2,
+    smap,
+    smap_l4,
+)
 
 pytestmark = pytest.mark.online
 
@@ -658,3 +667,30 @@ def test_infrasound_keni_array(tmp_path):
     sites = node["sites"].to_dataset().xvec.decode_cf()
     assert sites.distance_km.values == pytest.approx([279.2] * 6, abs=0.2)
     assert waveforms.to_physical(node, "100hz").name == "pressure"
+
+
+@pytest.mark.parametrize(
+    "doi, title",
+    [
+        (smap.DOI, "SMAP Enhanced L3 Radiometer"),
+        (smap_l4.DOI, "SMAP L4 Global 3-hourly"),
+        (opera_rtc.DOI, "OPERA Radiometric Terrain Corrected"),
+        (opera_rtc.STATIC_DOI, "Static Layers"),
+        (nisar_gcov.DOIS[nisar_gcov.Maturity.validated], "NISAR Validated Geocoded"),
+        (
+            nisar_gcov.DOIS[nisar_gcov.Maturity.provisional],
+            "NISAR Provisional Geocoded",
+        ),
+        (nisar_sme2.DOI, "NISAR Provisional Soil Moisture"),
+        (nlcd.DOI, "Annual National Land Cover Database"),
+        (sentinel2.DOI, "Sentinel-2 MSI Level-2A"),
+    ],
+)
+def test_dataset_dois_resolve_to_their_datasets(doi, title):
+    r = requests.get(
+        f"https://doi.org/{doi}",
+        headers={"Accept": "application/vnd.citationstyles.csl+json"},
+        timeout=60,
+    )
+    r.raise_for_status()
+    assert title in r.json()["title"]
