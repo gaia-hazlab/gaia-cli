@@ -1,10 +1,10 @@
 # gaia-cli: instructions for coding agents
 
-gaia-cli is a Python package and CLI (`gaia`) that stages geospatial datasets for an
-event (an area of interest and a time window) into one analysis-ready Zarr store.
+gaia-cli is a Python package and CLI (`gaia`) that stages geospatial datasets for an event (an area of interest and a time window) into one analysis-ready Zarr store.
 
-**Read `CONTRIBUTING.md` before making changes.** It has the setup, the code style and
-the checks to run before a change is done. This file adds only what is specific to agents.
+**Read `CONTRIBUTING.md` before making changes.**
+It has the setup, the code style and the checks to run before a change is done.
+This file adds only what is specific to agents.
 
 ## Environment
 
@@ -14,8 +14,8 @@ the checks to run before a change is done. This file adds only what is specific 
 
 ## Changes
 
-- Keep diffs small and focused on one change. Don't refactor, reformat or "clean up"
-  unrelated code in the same PR; suggest a follow-up instead.
+- Keep diffs small and focused on one change.
+  Don't refactor, reformat or "clean up" unrelated code in the same PR; suggest a follow-up instead.
 - Don't add type annotations, docstrings or comments to code you did not change.
 - Edit `.ipynb` files as JSON carefully and keep them valid.
 - Never commit tokens or credentials.
@@ -70,17 +70,11 @@ examples/       # example notebooks and stage files, run by the docs build
 
 ## GitHub interaction guidelines
 
-- **NEVER impersonate the user on GitHub**: sign off comments with something like
-  "[This is <tool name> on behalf of Jane Doe]".
+- **NEVER impersonate the user on GitHub**: sign off comments with something like "[This is <tool name> on behalf of Jane Doe]".
 - Never create issues or pull requests on the gaia-cli GitHub repository unless explicitly instructed.
-- Never post "update" messages, progress reports or explanatory comments on GitHub
-  issues/PRs unless specifically instructed.
-- Don't comment on an issue to ask to be assigned or to announce that you are working on
-  it. Just open the PR and reference the issue in its description.
-- Don't reference upstream projects' issues or pull requests (e.g. `pydata/xarray#123`)
-  in comments, PR descriptions or commit messages unless directed to: GitHub posts a
-  backlink on the upstream thread.
-- Never run the staging workflows (`gh workflow run`) or write to shared object storage
-  unless explicitly instructed.
-- When creating commits, include a co-authorship trailer for the tool, e.g.
-  `Co-authored-by: Claude <noreply@anthropic.com>`.
+- Never post "update" messages, progress reports or explanatory comments on GitHub issues/PRs unless specifically instructed.
+- Don't comment on an issue to ask to be assigned or to announce that you are working on it.
+  Just open the PR and reference the issue in its description.
+- Don't reference upstream projects' issues or pull requests (e.g. `pydata/xarray#123`) in comments, PR descriptions or commit messages unless directed to: GitHub posts a backlink on the upstream thread.
+- Never run the staging workflows (`gh workflow run`) or write to shared object storage unless explicitly instructed.
+- When creating commits, include a co-authorship trailer for the tool, e.g. `Co-authored-by: Claude <noreply@anthropic.com>`.
