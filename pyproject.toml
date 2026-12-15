@@ -106,11 +106,13 @@ coverage = { cmd = "pytest --cov --cov-report=term-missing", description = "Run 
 typecheck = { cmd = "ty check src/", description = "Type-check src/ with ty" }
 lint = { cmd = "ruff check src tests --fix ; ruff format src tests", description = "Fix lint issues and format src/ and tests/" }
 lint-check = { cmd = "ruff check src tests && ruff format --check src tests", description = "Check lint and formatting without changing files (CI)" }
+zizmor = { cmd = "zizmor --offline .github/workflows", description = "Lint the GitHub Actions workflows for security issues (CI)" }
 strip-notebooks = { cmd = "nbstripout examples/*.ipynb", description = "Clear the example notebooks' outputs before committing; the docs build runs them" }
 
 [tool.pixi.feature.dev.dependencies]
 pytest-cov = ">=7.1.0,<8"
 nbstripout = ">=0.9.1,<0.10"
+zizmor = ">=1.33.1,<2"
 
 [tool.pixi.dependencies]
 # Notebooks only: ipykernel, matplotlib, folium, mapclassify, xyzservices,

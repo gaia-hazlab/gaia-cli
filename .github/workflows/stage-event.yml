@@ -40,6 +40,9 @@ on:
           - backblaze
           - huggingface
 
+permissions:
+  contents: read  # checkout only; jobs that need more ask for it
+
 jobs:
   # The PRISM cache is on Kopah, and a job gets one Environment's keys. When the
   # outputs go to another store, fill the cache from a kopah job first; the stage
@@ -58,6 +61,7 @@ jobs:
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
@@ -107,6 +111,7 @@ jobs:
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
@@ -182,4 +187,6 @@ jobs:
       # Every store under gaia-cli/, this one included, in the STAC catalog
       - name: Rebuild the STAC catalog
         if: ${{ inputs.copy_to_s3 }}
-        run: pixi run gaia catalog rebuild -p "s3://${{ vars.S3_BUCKET || 'gaia-scratch' }}/gaia-cli"
+        env:
+          CATALOG: s3://${{ vars.S3_BUCKET || 'gaia-scratch' }}/gaia-cli
+        run: pixi run gaia catalog rebuild -p "${CATALOG}"
