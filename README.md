@@ -48,13 +48,5 @@ or on a map in
 
 ## Development
 
-```bash
-pixi run test        # tests
-pixi run lint        # ruff
-pixi run typecheck   # ty
-pixi run docs        # preview the user docs (docs/) at http://localhost:3000, running the notebooks
-pixi run strip-notebooks  # clear example notebook outputs before committing
-```
-
-User documentation lives in [docs/](docs/) and is published to GitHub Pages from
-`main`. Developer notes (design, roadmap, per-dataset details) live in [dev/](dev/).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the checks to run, where code and docs
+live, and how to propose changes.

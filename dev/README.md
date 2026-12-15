@@ -1,6 +1,7 @@
 # Developer notes
 
-Notes for people working on gaia-cli. User documentation is in [../docs/](../docs/),
+Notes for people working on gaia-cli. Start with [CONTRIBUTING.md](../CONTRIBUTING.md)
+for setup and the checks to run. User documentation is in [../docs/](../docs/),
 published at <https://gaia-hazlab.github.io/gaia-cli/>.
 
 | note | about |
