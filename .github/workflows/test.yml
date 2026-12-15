@@ -6,10 +6,24 @@ on:
   pull_request:
 
 jobs:
+  # Fails if a `uses:` changed without re-running `gh actions-lock`,
+  # or if a locked tag no longer points at its locked commit
+  actions-lockfile:
+    name: Verify actions lockfile
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - run: gh actions-lock --verify
+
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
@@ -37,7 +51,7 @@ jobs:
     # A backstop: a stalled upstream shouldn't hold the job for GitHub's 6 hours
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
