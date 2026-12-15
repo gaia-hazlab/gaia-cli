@@ -48,6 +48,8 @@ or on a map in
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes.
+
 ```bash
 pixi run test        # tests
 pixi run lint        # ruff
