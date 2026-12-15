@@ -28,10 +28,8 @@ from .. import fetch, provenance, stations
 log = logging.getLogger(__name__)
 
 NEON_API = "https://data.neonscience.org/api/v0"
-TOKENS = {
-    "NEON_TOKEN": "a NEON API token, "
-    "https://www.neonscience.org/resources/learning-hub/tutorials/neon-api-tokens-tutorial"
-}
+TOKEN_URL = "https://www.neonscience.org/resources/learning-hub/tutorials/neon-api-tokens-tutorial"
+TOKENS = {"NEON_TOKEN": f"a NEON API token, {TOKEN_URL}"}
 # Sites are chosen by their reference point; soil plots lie within a few hundred
 # metres of it, so sites this close to the AOI are read and their sensors clipped
 SITE_BUFFER_M = 2000
@@ -148,7 +146,7 @@ def _token() -> str:
     if not token:
         raise ValueError(
             "NEON_TOKEN environment variable not set. NEON needs an API token to "
-            f"download data: {TOKENS['NEON_TOKEN'].split(', ')[1]}"
+            f"download data: {TOKEN_URL}"
         )
     return token
 
@@ -294,15 +292,15 @@ def construct_ragged(
         )
         good = (data[product.flag] != 1) & data[product.mean].notna()
         data = data[good & (data.time >= start) & (data.time <= end)]
+        by_sensor = dict(
+            list(data.groupby(["siteID", "horizontalPosition", "verticalPosition"]))
+        )
         for _, sensor in positions.iterrows():
             if not sensor.geometry.within(area):
                 continue
-            rows = data[
-                (data.siteID == sensor.siteID)
-                & (data.horizontalPosition == sensor.horizontalPosition)
-                & (data.verticalPosition == sensor.verticalPosition)
-            ]
-            if rows.empty:
+            key = (sensor.siteID, sensor.horizontalPosition, sensor.verticalPosition)
+            rows = by_sensor.get(key)
+            if rows is None:
                 continue
             table = (
                 rows.set_index("time")[[product.mean]].astype("float64").sort_index()
