@@ -2,7 +2,8 @@
 # that changed. Compact tables and numbered lists keep other diffs small too.
 wrap = "no"
 number = true
-exclude = ["scratch/**", "docs/reference.md", "docs/_build/**", ".pixi/**"]
+# Hidden folders (.pixi, .pytest_cache, ...) hold files that tools write.
+exclude = [".*/**", "scratch/**", "docs/reference.md", "docs/_build/**"]
 
 [plugin.tables]
 compact_tables = true
