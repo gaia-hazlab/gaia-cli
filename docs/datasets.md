@@ -85,6 +85,27 @@ SNOTEL in the western mountains and Alaska, and SCAN across the US. No token nee
 Other soil moisture sources, and why NRCS rather than Synoptic, are in the developer
 notes ([soil-moisture.md](https://github.com/gaia-hazlab/gaia-cli/blob/main/dev/soil-moisture.md)).
 
+(neon-soil)=
+## NEON soil sensors
+
+30-minute soil sensor data from the soil plots of [NEON](https://www.neonscience.org/data-collection/soils)
+terrestrial sites (46 sites, from Alaska to Puerto Rico, since 2016), through NEON's
+`neonutilities`. Requires a `NEON_TOKEN`, free from a
+[NEON account](https://www.neonscience.org/resources/learning-hub/tutorials/neon-api-tokens-tutorial).
+
+- `--variables`: `moisture` (default, `VSWCMean` in m³ m⁻³), `temperature`
+  (`soilTempMean`, °C), `co2` (`soilCO2concentrationMean`, ppm), `heat-flux`
+  (`SHFMean`, W m⁻²).
+- Each sensor is a station: a site has five soil plots, each with sensors at several
+  depths. `depth` (m below the surface), `site`, `plot` and `level`
+  describe it; the station id is `<site>_<plot>_<level>_<variable>`.
+- Times are UTC, the end of each 30-minute period. Values NEON flags (`finalQF = 1`)
+  are left out.
+- `--release`: `provisional` (default: the latest release plus newer provisional
+  data), `current` (the latest release only) or a tag such as `RELEASE-2026`.
+- Every value is kept, as a CF ragged array, like `synoptic`.
+- License: CC0-1.0.
+
 (prism)=
 ## PRISM
 

@@ -14,6 +14,7 @@ The other sources below are documented, not staged.
 |---|---|---|---|---|---|
 | **NRCS SNOTEL, SCAN** (AWDB) | in situ, hourly | 26 / 32 / 44 active stations | 5, 10, 20, 51, (102) cm | public REST API | **`nrcs`** |
 | Synoptic | in situ, hourly, many networks | 8 reporting in WA | known at CW3E only | `SYNOPTIC_TOKEN`; about one year of history on free accounts | `synoptic -v soil_moisture`: first sensor only, no depth |
+| NEON soil plots | in situ, 30 min, 5 plots per site | 2 (ABBY, WREF) / 0 / 5 sites | site-specific, in `depth` | `NEON_TOKEN` (free account), CC0 | **`neon-soil`** |
 | NOAA USCRN | in situ, hourly | 3 / 4 / 24 stations | 5, 10, 20, 50, 100 cm | public files (NCEI) | no |
 | USBR AgriMet | in situ, agricultural, Pacific Northwest | WA, OR, ID, MT | labelled, in inches | public | no |
 | WSU AgWeatherNet | in situ, agricultural, mostly eastern WA | WA | 8 in (20 cm) | public API | no |

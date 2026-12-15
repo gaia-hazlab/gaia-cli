@@ -18,6 +18,7 @@ from . import (
     era5,
     hrrr,
     infrasound,
+    neon_soil,
     nisar_gcov,
     nisar_sme2,
     nlcd,
@@ -39,6 +40,7 @@ from . import (
 DATASETS: dict[str, ModuleType] = {
     "synoptic": synoptic,
     "nrcs": nrcs,
+    "neon-soil": neon_soil,
     "prism": prism,
     "hrrr": hrrr,
     "stage4": stage4,
