@@ -54,7 +54,7 @@ jobs:
       AWS_ENDPOINT_URL: ${{ vars.AWS_ENDPOINT_URL }}
       AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-west-2' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
@@ -103,7 +103,7 @@ jobs:
           echo "::error::landlab_inputs needs an aligned store: give align options, e.g. --crs utm --res 10 --aoi <AOI>"
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
@@ -142,14 +142,14 @@ jobs:
         if: ${{ inputs.landlab_inputs }}
         run: pixi run scripts/landlab-inputs.sh "${ALIGNED}/${ALIGNED}.zarr" "${LANDLAB}"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ inputs.name }}
           path: ${{ env.NAME }}
           compression-level: 0  # Zarr chunks are already compressed
           retention-days: 7
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ inputs.align != '' }}
         with:
           name: ${{ inputs.name }}-aligned
@@ -157,7 +157,7 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ inputs.landlab_inputs }}
         with:
           name: ${{ inputs.name }}-landlab

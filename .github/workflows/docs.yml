@@ -24,7 +24,7 @@ jobs:
       ARRAYLAKE_TOKEN: ${{ secrets.ARRAYLAKE_TOKEN }}
       EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           # Tags, for the package version (hatch-vcs)
           fetch-depth: 0
@@ -35,7 +35,7 @@ jobs:
           cache: true
 
       # MyST reuses a notebook's outputs while its code is unchanged
-      - uses: actions/cache@v6
+      - uses: actions/cache@v6.1.0
         with:
           path: docs/_build/execute
           key: myst-execute-${{ hashFiles('examples/*.ipynb') }}
@@ -44,7 +44,7 @@ jobs:
       - name: Build docs
         run: pixi run docs-build --strict
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: docs/_build/html
 
@@ -60,4 +60,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v5.0.1
