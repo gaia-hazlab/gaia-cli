@@ -5,6 +5,7 @@ UW IT Kopah Object store is running an older version of Ceph that does not suppo
 Docs: https://www.backblaze.com/docs
 
 Buckets:
+
 1. gaia-scratch : scratch bucket for Gaia. 30-day lifecycle policy (delete after 30 days). Public read. CORS policy set to allow [STACBrowser](https://github.com/radiantearth/stac-browser).
 2. gaia-data : long-term storage for Gaia. No lifecycle policy. Credentials required to read/write.
 3. gaia-logging : logging bucket for Gaia. 30-day lifecycle policy.
@@ -14,20 +15,22 @@ Buckets:
 The free tier is the same B2 account with a payment method missing. Most features work; a few are gated.
 
 | Feature | Free account? | Notes |
-|---|---|---|
-| Private buckets, application keys, S3 API | Yes | |
-| Lifecycle rules | Yes | |
-| CORS rules | Yes | |
+| -- | -- | -- |
+| Private buckets, application keys, S3 API | Yes |  |
+| Lifecycle rules | Yes |  |
+| CORS rules | Yes |  |
 | Public buckets | **Needs verification** | Before your *first* public bucket you must verify your email **and** either have a payment history or make a small card payment (credited to your balance). |
 | Bucket access logs | **No** | "Available to all paying customers." Docs also say it may still need to be enabled by Backblaze sales; confirm before relying on it. |
 | Storage beyond 10 GB | No | Uploads past the cap fail until you add a card. |
 
 [Pricing](https://www.backblaze.com/cloud-storage/pricing), as of Oct 2026:
-- Egress is free up to 3x your average monthly storage, then $0.01/GB.
-- Class A/B/C API calls are free; Class D is $0.004 per 10k after 2,500/day free.
+
+- Egress is free up to 3x your average monthly storage, then \$0.01/GB.
+- Class A/B/C API calls are free; Class D is \$0.004 per 10k after 2,500/day free.
 - There is no minimum storage duration and no minimum file size fee.
 
 Watch out for these:
+
 - **Bucket names are global across all B2 customers** (6–63 chars, letters/numbers/hyphens). `gaia-scratch` may already be taken; if so, use something like `gaia-hazlab-scratch`.
 - **Buckets keep every version by default.** This differs from AWS S3, where new buckets have versioning off and an overwrite replaces the object. In B2, buckets are always versioned and the console default is "Keep All Versions", forever. Overwriting or deleting a file by name only hides it, and the old version stays stored ([S3 API bucket versions](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api-bucket-versions), [lifecycle rules](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules)). The docs don't explicitly say hidden versions are billed, but they are stored data, so assume they are. Re-writing Zarr stores (many small chunk overwrites) could quietly pile up storage. Every bucket below therefore gets at least a "delete hidden versions after 1 day" rule (equivalent to the console's "Keep Only Last Version"), including `gaia-data`.
 - The region (e.g. `us-west-004`) is fixed when the account is created. Access logs must go to a bucket in the same region.
@@ -37,15 +40,17 @@ Watch out for these:
 "S3-compatible" stores don't all implement the same features. These results come from testing against `gaia-scratch` (Oct 2026; zarr 3.4.1, obstore, icechunk 2.3.0). Neither feature can be turned on with a bucket setting.
 
 | Feature | AWS S3 | Kopah (Ceph) | B2 |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Anonymous LIST on a public bucket | Yes (bucket policy) | Yes (`public/` prefix) | **No.** 403 `Unauthenticated requests are not allowed for this api` |
 | Conditional create (`If-None-Match: *`) | Yes | Yes | **No.** 501 `NotImplemented` |
 
 How `gaia` copes:
+
 - **Anonymous reads:** zarr v3 stores written without consolidated metadata must be *listed* to discover their arrays. That fails anonymously on B2. `gaia` writes consolidated metadata (`consolidated=True`, inline in the root `zarr.json`), so readers need only GETs. zarr warns that consolidated metadata isn't in the v3 spec yet; `io.py` silences that warning. Non-Python zarr readers may not understand it.
 - **Writes:** zarr creates new keys with a conditional PUT. `io._UnconditionalObjectStore` swaps that for check-then-write, which is safe because each output has one writer and `check_output` refuses existing paths.
 
 **Icechunk** relies on conditional writes for safe commits:
+
 - **Default config:** `Repository.create` fails with the same 501.
 - **With conditional writes disabled:** create, commits, and anonymous reads all work, but only if you also relax the AWS SDK's checksum handling. Otherwise writes fail with `body checksum mismatch`. Anonymous reads needed no listing.
 
@@ -64,6 +69,7 @@ The `unsafe_` flags remove Icechunk's protection against concurrent commits, so 
 ## Configuring Backblaze B2 for Gaia
 
 There are two APIs:
+
 - The **B2 native API** (via the `b2` CLI) can create a bucket with type, lifecycle, and CORS in one command. It's the easiest option for admin tasks.
 - The **S3-compatible API** (via `aws` CLI, `boto3`, `obstore`) is what `gaia` uses for reading and writing data. Bucket access logs can only be configured through this API.
 
@@ -157,6 +163,7 @@ https://f004.backblazeb2.com/file/gaia-scratch/<key>           # B2 native downl
 ## Adding a lifecycle policy
 
 B2 lifecycle rules have three fields, applied per `fileNamePrefix`:
+
 - `daysFromUploadingToHiding`: hide the current version N days after upload (the equivalent of S3 `Expiration`).
 - `daysFromHidingToDeleting`: permanently delete hidden/overwritten versions N days later (S3 `NoncurrentVersionExpiration`).
 - `daysFromStartingToCancelingUnfinishedLargeFiles`: clean up abandoned multipart uploads (S3 `AbortIncompleteMultipartUpload`).
@@ -164,6 +171,7 @@ B2 lifecycle rules have three fields, applied per `fileNamePrefix`:
 So "delete after 30 days" is `daysFromUploadingToHiding: 30` + `daysFromHidingToDeleting: 1`, which means an object is actually gone after about 31 days. Lifecycle runs once a day, so timing is approximate.
 
 The S3 API (`aws s3api put-bucket-lifecycle-configuration`) also works, with these restrictions:
+
 - Each `Expiration.Days` rule must be paired with an `ExpiredObjectDeleteMarker: true` rule on the same prefix.
 - No transitions, date-based rules, tag filters, or overlapping prefixes.
 - Don't mix S3 and native/web-console edits on the same bucket, because that regenerates rule IDs.
@@ -241,6 +249,7 @@ uvx b2 bucket delete gaia-scratch-test
 This is a common alternative to a public bucket. The bucket stays private, and a Cloudflare Worker holds a read-only B2 key. The Worker signs each incoming request (AWS SigV4) and proxies it to B2's S3 endpoint. Clients see a plain public HTTPS URL. Backblaze maintains a ready-made Worker for this: [backblaze-b2-samples/cloudflare-b2](https://github.com/backblaze-b2-samples/cloudflare-b2).
 
 Why bother:
+
 - **No payment on B2 is needed**, because the bucket is never public.
 - **Egress from B2 to Cloudflare is free** (Bandwidth Alliance), so downloads don't count against the 3x-storage egress allowance. Per third-party write-ups, this applies when users download through your own domain on Cloudflare; this wasn't confirmed in Backblaze's docs.
 - **Access control and rate limiting live in the Worker.** You can turn off object listing, restrict to a prefix, etc.
