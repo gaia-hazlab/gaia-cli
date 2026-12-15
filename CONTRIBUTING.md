@@ -49,8 +49,16 @@ pixi run coverage     # tests; fails below 90% line coverage
 pixi run strip-notebooks  # if you changed examples/*.ipynb: commit them without outputs
 ```
 
-`pixi run test-online` runs the network smoke tests, and `pixi run docs` previews the
-user documentation at <http://localhost:3000>.
+Other tasks:
+
+```bash
+pixi run test-online  # network smoke tests (tokens enable more of them)
+pixi run docs         # preview the user docs at http://localhost:3000, running the notebooks
+pixi task list        # every task
+```
+
+CI also builds the docs, running the example notebooks; see "Example notebooks" in
+[dev/README.md](dev/README.md) for how that works and the tokens it needs.
 
 ## Where things go
 

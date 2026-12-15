@@ -1,8 +1,9 @@
 # gaia-cli development setup
 
 gaia-cli is a Python package and CLI (`gaia`) that stages geospatial datasets for an
-event (an area of interest and a time window) into one analysis-ready Zarr store. See
-`CONTRIBUTING.md` for the human-facing guide and `dev/` for design and per-dataset notes.
+event (an area of interest and a time window) into one analysis-ready Zarr store.
+`CONTRIBUTING.md` is the guide for contributors (when to open an issue first, setup, the
+checks CI runs) and applies to agents too. `dev/` holds design and per-dataset notes.
 
 ## Environment
 
@@ -11,8 +12,7 @@ The environment is managed with [pixi](https://pixi.sh) and defined in `pyprojec
 
 - Run Python through pixi: `pixi run python ...`, `pixi run gaia ...`.
 - Do NOT create virtual environments (no `python -m venv`, `conda create`, `uv venv`, etc.).
-- Add or change dependencies with `pixi add <package>`, which updates both
-  `pyproject.toml` and `pixi.lock`. Commit both; don't edit `pixi.lock` by hand.
+- Add dependencies with `pixi add <package>`; don't edit `pixi.lock` by hand.
 
 ## Common commands
 
@@ -33,22 +33,20 @@ pixi run docs        # preview the MyST user docs (docs/); docs-build builds the
 pixi run strip-notebooks  # examples/*.ipynb are committed without outputs; the docs build runs them
 ```
 
-CI runs `coverage`, `typecheck`, `lint-check` and `nbstripout --verify examples/*.ipynb`.
-Run them before proposing a change as done.
+Run `lint`, `typecheck` and `coverage` before proposing a change as done.
 
 ## Code style
 
 - [ruff](https://docs.astral.sh/ruff/) for linting and formatting; fix violations before committing.
 - Keep diffs small and focused on one change. Don't refactor, reformat or "clean up"
-  unrelated code in the same PR; suggest a follow-up instead.
+  unrelated code in the same PR; suggest a follow-up instead. If a user asks for a change
+  that `CONTRIBUTING.md` says needs an issue first and none exists, suggest opening one.
 - Don't add type annotations, docstrings or comments to code you did not change.
 - Prefer xarray operations (`sel`, `where`, `groupby` with grouper objects such as
   `BinGrouper`, `resample`, broadcasting over named dims) to converting to NumPy arrays
   with `.values` and indexing by hand, in code and notebooks alike.
 - Staged data uses SI units: convert imperial sources at load time, and name depths
   in centimetres (`soil_moisture_51cm`).
-- Add tests for new behaviour under `tests/`. Tests that need the network are marked
-  `@pytest.mark.online` and live in `tests/test_online.py`.
 
 ## Project structure
 
@@ -98,21 +96,13 @@ dev/            # developer notes: design, roadmap, per-dataset details
 examples/       # example notebooks and stage files, run by the docs build
 ```
 
-## Docs and notebooks
+## Docs, notebooks and data
 
-- `docs/` is user-facing: keep it concise. `docs/reference.md` is generated from the CLI
-  (`pixi run docs-reference`); don't edit it by hand.
-- Design notes, caveats and per-dataset details go in `dev/`. A new dataset follows
-  `dev/adding-a-dataset.md` and gets a `dev/<dataset>.md` note.
-- `examples/*.ipynb` are committed without outputs: run `pixi run strip-notebooks`.
-  Edit `.ipynb` files as JSON carefully and keep them valid.
-
-## Credentials and data
-
-- Never commit tokens or credentials (`.env`, `~/.aws/credentials`). Datasets read
-  `SYNOPTIC_TOKEN`, `ARRAYLAKE_TOKEN` and `EARTHDATA_TOKEN` from the environment.
-- Scratch outputs go to `s3://gaia-scratch/` on Kopah (public, 30-day lifecycle); see
+- A new dataset follows `dev/adding-a-dataset.md`.
+- Edit `.ipynb` files as JSON carefully and keep them valid; see "Example notebooks" in
   `dev/README.md`.
+- Never commit tokens or credentials. Scratch outputs go to `s3://gaia-scratch/`, not
+  `s3://gaia/scratch/` (see "Object store credentials" in `dev/README.md`).
 
 ## GitHub interaction guidelines
 
