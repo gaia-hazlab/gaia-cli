@@ -3,6 +3,7 @@
 [Storage Buckets](https://huggingface.co/docs/hub/storage-buckets) are mutable, non-versioned object storage on the Hugging Face Hub, owned here by the [gaia-hazlab](https://huggingface.co/gaia-hazlab) org.
 
 Buckets:
+
 1. `gaia-hazlab/gaia-scratch`: scratch for Gaia. Public read. Emptied on the 1st of each month by [wipe-hf-scratch.yml](../.github/workflows/wipe-hf-scratch.yml).
 2. `gaia-hazlab/gaia-public`: public test data (a USGS 3DEP COG).
 
