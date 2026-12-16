@@ -203,6 +203,17 @@ def test_construct_ragged_names_missing_tables_and_columns():
         neon_soil.construct_ragged(tables, AOI, "2025-12-01", "2025-12-02")
 
 
+def test_soil_specific_moisture_is_staged_as_vswc_mean():
+    # Releases from 2026 have no VSWCMean, only soil-specific and factory values
+    tables = _tables()
+    tables["moisture"]["SWS_30_minute"] = _data(
+        mean="VSWCsoilSpecificMean", flag="VSWCsoilSpecificFinalQF"
+    ).assign(VSWCfactoryMean=0.9, VSWCfactoryFinalQF=0)
+    ds = neon_soil.construct_ragged(tables, AOI, "2025-12-01", "2025-12-02")
+    assert stations.to_dataframe(ds).VSWCMean.tolist() == [0.31, 0.31]
+    assert ds.VSWCMean.attrs["neon_field"] == "VSWCsoilSpecificMean"
+
+
 def test_load_sets_provenance_and_encodes_for_the_store(monkeypatch):
     monkeypatch.setenv("NEON_TOKEN", "secret-token-123")
     monkeypatch.setattr(neon_soil, "get_sites", lambda *a: ["WREF"])
