@@ -102,7 +102,7 @@ SPECS = {
 NOT_PROPERTIES = re.compile(
     r"Depth$|Latitude|Longitude|Uncertainty|^elevation|^easting|^northing|"
     r"Coordinate|HorizonProportion|Mass$|Vol$|^(water|cacl)pHRatio$|Diameter$|"
-    r"Length$|Width$|Volume$|Weight$|^optDensityOxalate$|RepNum$|^sample(Bearing|"
+    r"Length$|Width$|Volume$|Weight$|^optDensityOxalate$|RepNum(ber)?$|^sample(Bearing|"
     r"Distance)$|^dryMassFraction$|^airDryOvenDryRatio$"
 )
 # Written by hand from NEON's /products endpoint (2026-12-15): 47 terrestrial sites

@@ -58,6 +58,7 @@ def periodic_tables():
             "sampleID": ["s-M", "s-M"],  # analytical replicates
             "organicCPercent": [4.0, 5.0],
             "analyticalRepNum": [1, 2],
+            "analyticalRepNumber": [1, 2],
         }
     )
     return {
@@ -152,6 +153,7 @@ def test_periodic_one_station_per_plot_one_obs_per_core():
     assert df.soilTemp.tolist() == [12.1, 12.1]
     # Bookkeeping fields are not soil properties
     assert "boatMass" not in ds and "analyticalRepNum" not in ds
+    assert "analyticalRepNumber" not in ds
     assert "coordinateUncertainty" not in ds
     assert ds.soilMoisture.attrs["units"] == "gramsPerGram"
     assert ds.organicCPercent.attrs["long_name"] == "Percent organic carbon"
