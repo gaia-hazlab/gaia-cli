@@ -46,6 +46,20 @@ class Product(NamedTuple):
     units: str
     standard_name: str
     long_name: str
+    # NEON's (mean, flag) columns to read, most preferred first; the staged
+    # variable keeps the name *mean* whichever pair the table carries
+    fields: tuple[tuple[str, str], ...] = ()
+
+    def columns(self, data: pd.DataFrame) -> tuple[str, str]:
+        """The (mean, flag) columns of *data* to stage: the first pair present."""
+        for mean, flag in (*self.fields, (self.mean, self.flag)):
+            if {mean, flag} <= set(data.columns) and data[mean].notna().any():
+                return mean, flag
+        missing = {self.mean, self.flag} - set(data.columns) or {self.mean}
+        raise KeyError(
+            f"{self.table} has no {', '.join(sorted(missing))}; "
+            f"columns: {', '.join(data.columns)}"
+        )
 
 
 Quantity = Literal["moisture", "temperature", "co2", "heat-flux"]
@@ -58,6 +72,9 @@ PRODUCTS: dict[str, Product] = {
         "m3 m-3",
         "volume_fraction_of_condensed_water_in_soil",
         "volumetric soil water content",
+        # Releases from 2026 replace VSWCMean with a soil-specific and a factory
+        # calibration; the soil-specific one is NEON's recommended value
+        (("VSWCsoilSpecificMean", "VSWCsoilSpecificFinalQF"),),
     ),
     "temperature": Product(
         "DP1.00041.001",
@@ -303,23 +320,19 @@ def construct_ragged(
     """
     start, end = pd.Timestamp(start_date), pd.Timestamp(end_date)
     area = aoi.to_crs("EPSG:4326").union_all()
-    meta, reports, staged = [], [], []
+    meta, reports, staged, fields = [], [], [], {}
     for quantity, product_tables in tables.items():
         product = PRODUCTS[quantity]
         data = _table(product_tables, product.table)
-        missing = {product.mean, product.flag} - set(data.columns)
-        if missing:
-            raise KeyError(
-                f"{product.table} has no {', '.join(sorted(missing))}; "
-                f"columns: {', '.join(data.columns)}"
-            )
+        mean, flag = product.columns(data)
+        fields[product.mean] = mean
         positions = _positions(product_tables, product.code)
         data = data.assign(
             horizontalPosition=data.horizontalPosition.astype(str).str.zfill(3),
             verticalPosition=data.verticalPosition.astype(str).str.zfill(3),
             time=pd.to_datetime(data.endDateTime, utc=True).dt.tz_localize(None),
         )
-        good = (data[product.flag] != 1) & data[product.mean].notna()
+        good = (data[flag] != 1) & data[mean].notna()
         data = data[good & (data.time >= start) & (data.time <= end)]
         by_sensor = dict(
             list(data.groupby(["siteID", "horizontalPosition", "verticalPosition"]))
@@ -332,7 +345,10 @@ def construct_ragged(
             if rows is None:
                 continue
             table = (
-                rows.set_index("time")[[product.mean]].astype("float64").sort_index()
+                rows.set_index("time")[[mean]]
+                .rename(columns={mean: product.mean})
+                .astype("float64")
+                .sort_index()
             )
             reports.append(table[~table.index.duplicated(keep="last")])
             meta.append(
@@ -369,6 +385,7 @@ def construct_ragged(
                 "units": product.units,
                 "cell_methods": "time: mean (interval: 30 minutes)",
                 "neon_product": product.code,
+                "neon_field": fields[product.mean],
             }
             if product.standard_name:
                 attrs["standard_name"] = product.standard_name

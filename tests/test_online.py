@@ -242,15 +242,22 @@ datasets:
     ds = tree[f"neon-soil-properties/{product}"].to_dataset()
     assert set(ds.site.values) == {"WREF"}
     df = stations.to_dataframe(ds)
-    assert (df.bottom_depth >= df.top_depth).all()
-    # Each product has carbon or moisture: forest soils, so some organic matter
+    # NEON leaves some depths blank; where both are given, bottom is deeper
+    both = df.dropna(subset=["top_depth", "bottom_depth"])
+    inverted = both[both.bottom_depth < both.top_depth]
+    assert inverted.empty, inverted[["station", "top_depth", "bottom_depth"]]
+    # Each product has carbon: forest soils, so some organic matter. Periodic
+    # cores report percent; initial and megapit horizons report g/kg, up to
+    # ~550 in organic horizons
     carbon = {
         "periodic": "organicCPercent",
         "initial": "carbonTot",
         "megapit": "carbonTot",
     }
-    assert 0 < df[carbon[product]].max() < 60  # percent
-    assert ds[carbon[product]].attrs.get("units")
+    units = ds[carbon[product]].attrs.get("units", "")
+    assert units
+    top = 60 if "percent" in units.lower() else 600
+    assert 0 < df[carbon[product]].max() < top, units
 
 
 # The landlab_data_prep reference event: Pioneer Fire, WA (WA4818312053120240608),
