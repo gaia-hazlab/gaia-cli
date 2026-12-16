@@ -14,6 +14,7 @@ Examples
 
 import logging
 import os
+import re
 from collections.abc import Mapping, Sequence
 from typing import Literal, NamedTuple
 
@@ -28,6 +29,8 @@ from .. import fetch, provenance, stations
 log = logging.getLogger(__name__)
 
 NEON_API = "https://data.neonscience.org/api/v0"
+# The DOI field of a BibTeX citation; empty for provisional data
+DOI_RE = re.compile(r"doi\s*=\s*\{([^}]+)\}")
 TOKEN_URL = "https://www.neonscience.org/resources/learning-hub/tutorials/neon-api-tokens-tutorial"
 TOKENS = {"NEON_TOKEN": f"a NEON API token, {TOKEN_URL}"}
 # Sites are chosen by their reference point; soil plots lie within a few hundred
@@ -134,7 +137,32 @@ PROVENANCE = {
 }
 
 
-def source_attrs(ds: xr.Dataset, release: str) -> dict:
+def release_dois(tables: Mapping[str, object]) -> list[str]:
+    """DOIs in the BibTeX citations neonutilities returns (``citation_*``).
+
+    Each NEON release of a product has a DOI; provisional data has none.
+    """
+    dois = []
+    for name, cit in tables.items():
+        if name.startswith("citation_") and isinstance(cit, str):
+            m = DOI_RE.search(cit)
+            if m and m[1] not in dois:
+                dois.append(m[1])
+    return dois
+
+
+def cite(attrs: dict, dois: Sequence[str]) -> dict:
+    """*attrs* with a ``cite-as`` link per release DOI, and ``sci:doi`` when
+    there is exactly one (several products have no single DOI)."""
+    if not dois:
+        return attrs
+    attrs = provenance.with_doi(attrs, *dois)
+    if len(dois) > 1:
+        del attrs["sci:doi"]
+    return attrs
+
+
+def source_attrs(ds: xr.Dataset, release: str, dois: Sequence[str] = ()) -> dict:
     """Provenance attributes for sensor data *ds* (from :func:`load`)."""
     # Links never include the token, which neonutilities sends as a header
     links = [
@@ -150,12 +178,13 @@ def source_attrs(ds: xr.Dataset, release: str) -> dict:
             type="text/html",
         ),
     ]
-    return {
+    attrs = {
         **PROVENANCE,
         "version": release,
         "links": links,
         **provenance.time_extent(ds),
     }
+    return cite(attrs, dois)
 
 
 def _token() -> str:
@@ -413,5 +442,6 @@ def load(
             PRODUCTS[quantity].code, sites, start_date, end_date, release
         )
     ds = construct_ragged(tables, aoi, start_date, end_date)
-    ds.attrs = source_attrs(ds, release)
+    dois = [d for t in tables.values() for d in release_dois(t)]
+    ds.attrs = source_attrs(ds, release, list(dict.fromkeys(dois)))
     return ds

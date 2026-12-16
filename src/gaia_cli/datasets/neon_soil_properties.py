@@ -16,7 +16,7 @@ Examples
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from enum import Enum
 from typing import NamedTuple
 
@@ -126,7 +126,9 @@ PROVENANCE = {
 }
 
 
-def source_attrs(ds: xr.Dataset, spec: Spec, release: str) -> dict:
+def source_attrs(
+    ds: xr.Dataset, spec: Spec, release: str, dois: Sequence[str] = ()
+) -> dict:
     """Provenance attributes for samples *ds* of *spec* (from :func:`load`)."""
     links = [
         provenance.link(
@@ -148,7 +150,7 @@ def source_attrs(ds: xr.Dataset, spec: Spec, release: str) -> dict:
     )
     if spec.samples == "sls_soilCoreCollection":
         lineage += "; nitrogen-incubation cores (nTransBoutType tFinal) left out"
-    return {
+    attrs = {
         "title": f"NEON {spec.title}",
         **PROVENANCE,
         "processing:lineage": lineage,
@@ -156,6 +158,7 @@ def source_attrs(ds: xr.Dataset, spec: Spec, release: str) -> dict:
         "links": links,
         **provenance.time_extent(ds),
     }
+    return neon_soil.cite(attrs, dois)
 
 
 def load_product(
@@ -350,5 +353,5 @@ def load(
     log.info("NEON sites near the AOI: %s", ", ".join(sites))
     tables = load_product(spec.code, sites, release)
     ds = construct_ragged(tables, spec, aoi)
-    ds.attrs = source_attrs(ds, spec, release)
+    ds.attrs = source_attrs(ds, spec, release, neon_soil.release_dois(tables))
     return ds

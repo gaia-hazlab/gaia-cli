@@ -168,6 +168,17 @@ def derived_from(attrs: Mapping, href: str) -> dict:
     return out
 
 
+def with_doi(attrs: dict, doi: str, *more: str) -> dict:
+    """*attrs* with ``sci:doi`` set to the dataset's *doi* and a ``cite-as``
+    link to it, plus one to each DOI in *more* (companion datasets)."""
+    attrs["sci:doi"] = doi
+    attrs["links"] = [
+        *attrs.get("links", []),
+        *(link("cite-as", f"https://doi.org/{d}") for d in (doi, *more)),
+    ]
+    return attrs
+
+
 def link(rel: str, href: str, **fields) -> dict:
     """A STAC link object."""
     return {"rel": rel, "href": href, **fields}
