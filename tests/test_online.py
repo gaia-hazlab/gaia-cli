@@ -191,6 +191,66 @@ def test_stage(tmp_path, monkeypatch, dataset, check, options):
     assert tree[path].attrs["license"]
 
 
+@pytest.mark.skipif(not os.environ.get("NEON_TOKEN"), reason="needs NEON_TOKEN")
+def test_neon_soil_at_wind_river(tmp_path):
+    # WREF, the NEON site nearest Bolt Creek: five soil plots under old-growth forest
+    config = tmp_path / "stage.yaml"
+    config.write_text(
+        """
+name: wref-smoke
+aoi: {bbox: [-122.0, 45.78, -121.9, 45.86]}
+window: 2025-12-10/2025-12-10
+datasets:
+  neon-soil: {variables: [moisture, temperature]}
+"""
+    )
+    runner.stage(config=str(config), output_path=str(tmp_path / "out"))
+    tree = xr.open_datatree(tmp_path / "out" / "wref-smoke.zarr", engine="zarr")
+    ds = tree["stations/neon-soil"].to_dataset()
+    assert set(ds.site.values) == {"WREF"}
+    assert int(ds.row_size.sum()) == ds.sizes["obs"]
+    assert 0 < float(ds.VSWCMean.min()) < float(ds.VSWCMean.max()) < 0.8  # m3 m-3
+    assert -5 < float(ds.soilTempMean.min()) < float(ds.soilTempMean.max()) < 15
+    assert 0 < float(ds.depth.min()) < float(ds.depth.max()) < 3  # m
+    # 30-minute means over the window padded by a day each side
+    assert stations.to_grid(ds, freq="30min").sizes["time"] >= 144
+
+
+@pytest.mark.skipif(not os.environ.get("NEON_TOKEN"), reason="needs NEON_TOKEN")
+@pytest.mark.parametrize("product", ["periodic", "initial", "megapit"])
+def test_neon_soil_properties_at_wind_river(tmp_path, product):
+    config = tmp_path / "stage.yaml"
+    config.write_text(
+        f"""
+name: wref-props
+aoi: {{bbox: [-122.05, 45.75, -121.85, 45.9]}}
+datasets:
+  neon-soil-properties/{product}: {{}}
+"""
+    )
+    runner.stage(config=str(config), output_path=str(tmp_path / "out"))
+    tree = xr.open_datatree(tmp_path / "out" / "wref-props.zarr", engine="zarr")
+    ds = tree[f"neon-soil-properties/{product}"].to_dataset()
+    assert set(ds.site.values) == {"WREF"}
+    df = stations.to_dataframe(ds)
+    # NEON leaves some depths blank; where both are given, bottom is deeper
+    both = df.dropna(subset=["top_depth", "bottom_depth"])
+    inverted = both[both.bottom_depth < both.top_depth]
+    assert inverted.empty, inverted[["station", "top_depth", "bottom_depth"]]
+    # Each product has carbon: forest soils, so some organic matter. Periodic
+    # cores report percent; initial and megapit horizons report g/kg, up to
+    # ~550 in organic horizons
+    carbon = {
+        "periodic": "organicCPercent",
+        "initial": "carbonTot",
+        "megapit": "carbonTot",
+    }
+    units = ds[carbon[product]].attrs.get("units", "")
+    assert units
+    top = 60 if "percent" in units.lower() else 600
+    assert 0 < df[carbon[product]].max() < top, units
+
+
 # The landlab_data_prep reference event: Pioneer Fire, WA (WA4818312053120240608),
 # the perimeter's bbox. Landlab puts every layer on a 10 m UTM grid.
 PIONEER_BBOX = [-120.6807, 48.0978, -120.4009, 48.3895]

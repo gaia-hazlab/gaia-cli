@@ -132,6 +132,7 @@ jobs:
       - name: Run gaia stage
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
+          NEON_TOKEN: ${{ secrets.NEON_TOKEN }}
           ARRAYLAKE_TOKEN: ${{ secrets.ARRAYLAKE_TOKEN }}
         run: pixi run gaia stage --config "${CONFIG}" -o "${NAME}"
 

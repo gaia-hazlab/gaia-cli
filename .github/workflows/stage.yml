@@ -128,6 +128,7 @@ jobs:
       - name: Run gaia stage ${{ inputs.subcommand }}
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
+          NEON_TOKEN: ${{ secrets.NEON_TOKEN }}
           SUBCOMMAND: ${{ inputs.subcommand }}
           AOI: ${{ inputs.aoi }}
           START: ${{ inputs.start_date }}

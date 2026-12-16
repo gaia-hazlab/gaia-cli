@@ -71,6 +71,7 @@ jobs:
       - name: Run online tests
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
+          NEON_TOKEN: ${{ secrets.NEON_TOKEN }}
           ARRAYLAKE_TOKEN: ${{ secrets.ARRAYLAKE_TOKEN }}
           # Earthdata Login user tokens expire after 60 days
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
