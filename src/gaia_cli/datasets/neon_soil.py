@@ -93,7 +93,7 @@ PRODUCTS: dict[str, Product] = {
     ),
     "heat-flux": Product(
         "DP1.00040.001",
-        "SHF_30_minute",
+        "SHF_30min",
         "SHFMean",
         "finalQF",
         "W m-2",
