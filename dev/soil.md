@@ -6,7 +6,7 @@ Module: `src/gaia_cli/datasets/soil.py` · Command: `gaia stage soil`
 
 Two products, each its own group (`soil/<product>`), so a stage file can list both:
 
-- `--product solus100` (the default): the seven SOLUS100 layers. See below.
+- `--product solus100` (the default): seven SOLUS100 properties at seven depths, with their uncertainty. See below.
 - `--product statsgo`: the STATSGO K-factor. See [STATSGO K-factor](#statsgo-k-factor).
 
 `--product solus100` is [SOLUS100](https://doi.org/10.15482/USDA.ADC/25033856), the USDA Soil Landscapes of the United States maps ([Nauman et al., 2024](https://doi.org/10.1002/saj2.20769)). They are public Cloud-Optimized GeoTIFFs in a Google Cloud Storage bucket (`https://storage.googleapis.com/solus100pub/`, [index](https://storage.googleapis.com/solus100pub/index.html)), read anonymously over HTTPS with rioxarray. No key, no new dependency. License CC-BY-4.0.
@@ -15,7 +15,19 @@ Every layer shares one grid: EPSG:5070 (CONUS Albers), 100 m. Coverage is CONUS 
 
 ## Layers
 
-SOLUS publishes about 500 layers: about 20 properties at 7 depths, each with a prediction and three uncertainty layers. `soil` stages only the seven the [landlab workflow](https://github.com/gaia-hazlab/landlab_data_prep/blob/master/docs/landlab_workflow_contract.md) reads: the predictions (`_p`) at 0 cm, plus depth to bedrock, which has no depth. Variables keep SOLUS's property names:
+SOLUS publishes about 500 layers: about 20 properties at 7 depths, each with a prediction and three uncertainty layers. `soil` stages the seven properties the [landlab workflow](https://github.com/gaia-hazlab/landlab_data_prep/blob/master/docs/landlab_workflow_contract.md) reads, at every depth, with all four layers: 6 properties × 7 depths × 4 layers, plus depth to bedrock, which has no depth: 172 variables. `--depths` (`0cm`, `5cm`, `15cm`, `30cm`, `60cm`, `100cm`, `150cm`) and `--estimates` (`prediction`, `low`, `high`, `rpi`) narrow them; `--depths 0cm --estimates prediction` stages the seven layers `soil` staged before.
+
+Variables keep SOLUS's property names. The prediction at 0 cm, and depth to bedrock, have no suffix, so landlab's names are unchanged; other depths add `_<depth>`, and other layers `_low`, `_high` or `_rpi`: `claytotal_30cm_low`.
+
+| layer | SOLUS suffix | meaning | scalar |
+| -- | -- | -- | -- |
+| `prediction` | `_p` | the prediction | the property's (below) |
+| `low`, `high` | `_l`, `_h` | bounds of the 95 % prediction interval | the property's |
+| `rpi` | `_rpi` | relative prediction interval, dimensionless (`units: 1`) | 100; 1000 for depth to bedrock |
+
+The RPI's scalar differs from the prediction's, and most RPI files are float32 (nodata -3.4e38) where the others are integers: `soil.layers()` takes each file's scalar from the layer table, and a test checks all 172 against it. The layer table's units column repeats the property's units for the RPI; it is a ratio ([Nauman et al., 2024](https://doi.org/10.1002/saj2.20769)). At Bolt Creek, depth to bedrock's `_high` is 201 cm in every cell checked: the upper bound saturates there.
+
+The properties and their predictions' storage:
 
 | variable | SOLUS file | stored as | units |
 | -- | -- | -- | -- |
@@ -27,18 +39,20 @@ SOLUS publishes about 500 layers: about 20 properties at 7 depths, each with a p
 | `sandtotal` | `sandtotal_0_cm_p.tif` | uint8 | percent (mass) |
 | `silttotal` | `silttotal_0_cm_p.tif` | uint8 | percent (mass) |
 
-Each variable has `long_name`, `units` and `depth` (`0 cm`, or `all` for `anylithicdpt`) attributes.
+Each variable has `long_name`, `units`, `depth` (`0 cm` … `150 cm`, or `all` for `anylithicdpt`) and `solus:estimate` attributes. The group's `gaia:uncertainty` attribute names the uncertainty variables.
+
+Cost: a 3 × 3 km AOI at Bolt Creek takes about 100 s and 1.8 MB for all 172 variables, and 22 s for one depth (28 variables). Each layer is one COG read.
 
 ## Scaling
 
-The COGs store integers multiplied by a scalar, for example pH 5.64 as 564. Only the layer table, [`Final_Layer_Table_20231215.csv`](https://storage.googleapis.com/solus100pub/Final_Layer_Table_20231215.csv), records the scalar. The files' own scale is 1, so reading a COG directly gives values 10 or 100 times too large. `load()` divides by the scalar. In the store, each variable is packed back to its source integers with CF `scale_factor` and `_FillValue`, so it is lossless and as compact as the source. xarray decodes it on read to float64 in physical units, the same values `load()` returns. Nodata (255 or 65535) and cells outside the AOI are NaN.
+The COGs store integers multiplied by a scalar, for example pH 5.64 as 564. Only the layer table, [`Final_Layer_Table_20231215.csv`](https://storage.googleapis.com/solus100pub/Final_Layer_Table_20231215.csv), records the scalar. The files' own scale is 1, so reading a COG directly gives values 10 or 100 times too large. `load()` divides by the scalar. In the store, each integer variable is packed back to its source integers with CF `scale_factor` and `_FillValue`, so it is lossless and as compact as the source. xarray decodes it on read to float64 in physical units, the same values `load()` returns. The float RPI files are stored as float32, already divided. Nodata (255, 65535 or -3.4e38) and cells outside the AOI are NaN.
 
 The layer table's file names for depth to bedrock include `_2D_` (`anylithicdpt_cm_2D_p.tif`), but the bucket's don't. `soil.py` lists the URLs directly.
 
 ## Notes
 
 - Like every raster, soil stays on its native grid, and `gaia align` puts it on a common grid. Its default regrid method is `bilinear` (`REGRID_METHOD` in `soil.py`), as in the landlab contract; `--method` overrides it. The contract also closes a node wherever any one layer is missing. That rule belongs in `gaia convert landlab` (roadmap step 3.1), as do the Landlab field names (`clay__total`, …) and the conversion of `soil__thickness` to metres.
-- Not staged: other depths, other properties, and the prediction intervals (`_l`, `_h`, `_rpi`). A `--variables` option can add them if a workflow needs them. The [solus-stac](https://github.com/gaia-hazlab/solus-stac) prototype catalogs all of them. It isn't hosted, and seven fixed URLs don't need a catalog.
+- Not staged: other properties. The [solus-stac](https://github.com/gaia-hazlab/solus-stac) prototype catalogs all of them. It isn't hosted, and fixed URLs don't need a catalog.
 - SOLUS100 is one release built from soil observations of many dates, so the STAC Item has no time range, and its `datetime` is when the data was staged, as for `dem/usgs10m`.
 
 ## STATSGO K-factor
