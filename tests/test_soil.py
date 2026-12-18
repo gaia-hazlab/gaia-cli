@@ -18,11 +18,19 @@ X0, Y0 = -1890000.0, 3000000.0
 def local_solus(tmp_path, monkeypatch):
     """Small 100 m GeoTIFFs with SOLUS's dtypes and nodata, in place of the COGs.
 
-    Every layer holds 0..99 times its scalar, with nodata in the first cell.
+    Every layer holds 0..99 times its scalar, with nodata in the first cell. The
+    RPI files are float32 with SOLUS's float nodata, except depth to bedrock's.
     """
     paths = {}
-    for layer, spec in soil.SOLUS_LAYERS.items():
-        dtype, nodata = ("uint8", 255) if spec["scalar"] == 1 else ("uint16", 65535)
+    for spec in soil.layers().values():
+        if spec["file"].endswith("_rpi.tif") and spec["scalar"] == 100:
+            dtype, nodata = "float32", np.float32(-3.4e38)
+        elif spec["scalar"] == 1:
+            dtype, nodata = "uint8", 255
+        elif spec["scalar"] == 1000:  # bedrock RPI: uint16 in SOLUS, but 99000
+            dtype, nodata = "uint32", 4294967295
+        else:
+            dtype, nodata = "uint16", 65535
         values = (np.arange(100).reshape(10, 10) * spec["scalar"]).astype(dtype)
         values[0, 0] = nodata
         da = xr.DataArray(
@@ -34,9 +42,9 @@ def local_solus(tmp_path, monkeypatch):
             },
         )
         da = da.rio.write_crs("EPSG:5070").rio.write_nodata(nodata)
-        paths[layer] = tmp_path / f"{layer}.tif"
-        da.rio.to_raster(paths[layer])
-    monkeypatch.setattr(soil, "_url", lambda layer: str(paths[layer]))
+        paths[spec["file"]] = tmp_path / spec["file"]
+        da.rio.to_raster(paths[spec["file"]])
+    monkeypatch.setattr(soil, "_url", lambda file: str(paths[file]))
 
 
 @pytest.fixture
@@ -71,17 +79,44 @@ def whole_fixture():
 def test_load_decodes_scaled_integers(local_solus):
     ds = soil.load(whole_fixture())
 
-    assert set(ds.data_vars) == set(soil.SOLUS_LAYERS)
+    assert set(ds.data_vars) == set(soil.layers())
+    assert len(ds.data_vars) == 6 * 7 * 4 + 4  # six properties at 7 depths, bedrock
     assert ds.rio.crs.to_epsg() == 5070  # native grid, not reprojected
     assert (ds.sizes["y"], ds.sizes["x"]) == (10, 10)
-    for name, da in ds.data_vars.items():
+    for da in ds.data_vars.values():
         assert np.isnan(da.values[0, 0])  # nodata is masked
-        assert da.values[9, 9] == 99  # stored 99 * scalar
-        assert da.attrs["units"] == soil.SOLUS_LAYERS[name]["units"]
+        np.testing.assert_allclose(da.values[9, 9], 99)  # stored 99 * scalar
+    assert ds.claytotal.attrs["units"] == "percent"
+    assert ds.claytotal_rpi.attrs["units"] == "1"
     assert ds.ph1to1h2o.attrs["depth"] == "0 cm"
+    assert ds.ph1to1h2o_150cm_high.attrs["depth"] == "150 cm"
+    assert ds.ph1to1h2o_150cm_high.attrs["solus:estimate"] == "high"
+    assert "<name>_rpi" in ds.attrs["gaia:uncertainty"]
     assert ds.attrs["license"] == "CC-BY-4.0"
     rels = {lk["rel"] for lk in ds.attrs["links"]}
     assert {"via", "license", "cite-as", "describedby"} <= rels
+
+
+def test_depths_and_estimates_select_layers(local_solus):
+    ds = soil.load(whole_fixture(), depths=("30cm",), estimates=("prediction",))
+    # landlab's names are kept: no suffix for the prediction
+    assert set(ds.data_vars) == {"anylithicdpt"} | {
+        f"{p}_30cm" for p in soil.SOLUS_LAYERS if p != "anylithicdpt"
+    }
+    ds = soil.load(whole_fixture(), depths=("0cm",), estimates=("prediction",))
+    assert set(ds.data_vars) == set(soil.SOLUS_LAYERS)
+
+
+def test_layer_files_and_scalars_follow_the_layer_table():
+    spec = soil.layers()
+    assert spec["claytotal_30cm_rpi"]["file"] == "claytotal_30_cm_rpi.tif"
+    assert spec["claytotal_30cm_rpi"]["scalar"] == 100  # not the prediction's 1
+    assert spec["cec7_low"]["scalar"] == 10  # bounds share the prediction's
+    assert spec["anylithicdpt_rpi"] == {
+        "file": "anylithicdpt_cm_rpi.tif",
+        "scalar": 1000,
+        "attrs": spec["anylithicdpt_rpi"]["attrs"],
+    }
 
 
 def test_store_keeps_the_source_integers(local_solus, tmp_path):
@@ -91,13 +126,14 @@ def test_store_keeps_the_source_integers(local_solus, tmp_path):
 
     raw = xr.open_zarr(path, group="soil/solus100", mask_and_scale=False)
     assert raw.claytotal.dtype == "uint8"
+    assert raw.claytotal_rpi.dtype == "float32"  # float in the source
     assert raw.ph1to1h2o.dtype == "uint16"
     assert int(raw.ph1to1h2o.values[9, 9]) == 9900
     assert int(raw.ph1to1h2o.values[0, 0]) == 65535
     # Readers decode to the same values load() returned
     back = xr.open_zarr(path, group="soil/solus100").load()
-    for name in soil.SOLUS_LAYERS:
-        np.testing.assert_array_equal(back[name].values, ds[name].values)
+    for name in ds.data_vars:
+        np.testing.assert_allclose(back[name].values, ds[name].values, rtol=1e-6)
 
 
 AOI = "aoi: {bbox: [-121.6, 47.6, -121.0, 47.9]}\n"
@@ -113,9 +149,20 @@ def test_stage_file_key_names_the_product_and_group(tmp_path):
     cfg = stagefile.load_config(config(tmp_path, "  soil: {}\n"))
     (req,) = cfg.requests
     assert req.name == "soil/solus100"  # a bare soil is solus100
-    assert req.options == {"product": Product.solus100}
+    assert req.options["product"] == Product.solus100
     assert stagefile.group(req) == "soil/solus100"
     assert req.windows == []
+
+
+def test_stage_file_depths_and_estimates(tmp_path):
+    cfg = stagefile.load_config(
+        config(tmp_path, "  soil: {depths: [0cm, 30cm], estimates: prediction}\n")
+    )
+    assert cfg.requests[0].options["depths"] == ("0cm", "30cm")
+    assert cfg.requests[0].options["estimates"] == ("prediction",)
+    with pytest.raises(stagefile.StageFileError) as e:
+        stagefile.load_config(config(tmp_path, "  soil: {depths: [25cm]}\n"))
+    assert any("'25cm' is not one of" in p for p in e.value.problems)
 
 
 def test_unknown_product(tmp_path):
@@ -179,4 +226,4 @@ def test_stage_file_statsgo_key(tmp_path):
         "soil/solus100",
         "soil/statsgo",
     ]
-    assert cfg.requests[1].options == {"product": Product.statsgo}
+    assert cfg.requests[1].options["product"] == Product.statsgo

@@ -144,7 +144,7 @@ Heights are not converted between vertical datums. Each product is its own group
 
 | `--product` | source | variables |
 | -- | -- | -- |
-| `solus100` (default) | [SOLUS100](https://doi.org/10.15482/USDA.ADC/25033856), 100 m, CC-BY-4.0 | surface clay, sand, silt, bulk density, pH, CEC, and depth to bedrock |
+| `solus100` (default) | [SOLUS100](https://doi.org/10.15482/USDA.ADC/25033856), 100 m, CC-BY-4.0 | clay, sand, silt, bulk density, pH and CEC at 7 depths (0–150 cm), and depth to bedrock, each with its 95 % prediction interval (`_low`, `_high`) and relative prediction interval (`_rpi`); `--depths` and `--estimates` narrow them |
 | `statsgo` | [STATSGO K-factor](https://doi.org/10.5066/P13WAPYV), 30 m from 1:250,000 polygons, public domain | `kffact`, soil erodibility |
 
 (burn-severity)=
